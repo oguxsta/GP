@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "383075256745",
+    "project_id": "greenpointsmb",
+    "storage_bucket": "greenpointsmb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:383075256745:android:c54582dd2d060465eb1cb8",
+        "android_client_info": {
+          "package_name": "br.unipar.gp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaWMwYMdGetOc8PpSYNqgKc4ueVfbSTkg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
