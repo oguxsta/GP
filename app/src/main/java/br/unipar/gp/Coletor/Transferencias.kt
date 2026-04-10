@@ -30,13 +30,13 @@ fun TransferenciasScreen(onBackClick: () -> Unit) {
     var listaResgates by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    // Busca os resgates do usuário logado
+
     LaunchedEffect(Unit) {
         val uid = FirebaseHelper.usuarioAtual()?.uid
         if (uid != null) {
             FirebaseHelper.getFirestore().collection("resgates_pix")
                 .whereEqualTo("uid", uid)
-                // .orderBy("dataSolicitacao", com.google.firebase.firestore.Query.Direction.DESCENDING) // Ative após criar o índice no Firebase
+
                 .addSnapshotListener { snapshot, _ ->
                     listaResgates = snapshot?.documents?.map { it.data ?: emptyMap() } ?: emptyList()
                     isLoading = false
@@ -92,7 +92,7 @@ fun ItemTransferencia(dados: Map<String, Any>) {
     val corStatus = when (status) {
         "CONCLUIDO", "APROVADO" -> Color(0xFF4CAF50)
         "REJEITADO" -> Color(0xFFF44336)
-        else -> Color(0xFFFBC02D) // Pendente
+        else -> Color(0xFFFBC02D)
     }
 
     Card(

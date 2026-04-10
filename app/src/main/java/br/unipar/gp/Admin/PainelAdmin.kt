@@ -30,31 +30,30 @@ fun PainelAdminScreen(
     val corFundoVerde = Color(0xFF16681A)
     val corCardEscuro = Color(0xFF09360E)
 
-    // ESTADOS PARA OS BADGES EM TEMPO REAL
+
     var pendenteResgates by remember { mutableIntStateOf(0) }
     var pendenteVeiculos by remember { mutableIntStateOf(0) }
     var totalEmpresas by remember { mutableIntStateOf(0) }
 
-    // Monitorar Resgates Pix Pendentes
+
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("resgates_pix")
             .whereEqualTo("status", "PENDENTE")
             .addSnapshotListener { snap, _ -> pendenteResgates = snap?.size() ?: 0 }
     }
 
-    // Monitorar Veículos aguardando validação
-    // Aqui filtramos usuários que são coletores e que o admin ainda não validou
+
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("usuarios")
             .whereEqualTo("perfil", "coletor")
             .whereEqualTo("veiculoValidado", false)
             .addSnapshotListener { snap, _ ->
-                // Só conta se o campo 'veiculo' existir (significa que ele cadastrou algo)
+
                 pendenteVeiculos = snap?.documents?.count { it.contains("veiculo") } ?: 0
             }
     }
 
-    // Monitorar total de empresas cadastradas no mapa
+
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("empresas_descarte")
             .addSnapshotListener { snap, _ -> totalEmpresas = snap?.size() ?: 0 }
@@ -79,7 +78,7 @@ fun PainelAdminScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // BANNER MODO ADMIN
+
         Card(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = corCardEscuro),
@@ -92,7 +91,7 @@ fun PainelAdminScreen(
 
         Spacer(modifier = Modifier.height(48.dp))
 
-        // GRELHA DE BOTÕES
+
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 AdminMenuButton(

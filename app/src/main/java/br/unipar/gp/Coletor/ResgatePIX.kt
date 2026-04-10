@@ -54,7 +54,7 @@ fun ResgatePixScreen(onBackClick: () -> Unit) {
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // HEADER
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
             IconButton(onClick = onBackClick) {
                 Icon(Icons.Default.ArrowBack, "Voltar", tint = Color.White, modifier = Modifier.size(32.dp))
@@ -87,7 +87,7 @@ fun ResgatePixScreen(onBackClick: () -> Unit) {
             value = pontosAResgatar,
             onValueChange = { pontosAResgatar = it },
             modifier = Modifier.fillMaxWidth(0.8f).padding(vertical = 8.dp),
-            // CORREÇÃO AQUI: Passando os parâmetros nomeados corretamente
+
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = corCinzaBotao,
                 unfocusedContainerColor = corCinzaBotao,
@@ -106,13 +106,13 @@ fun ResgatePixScreen(onBackClick: () -> Unit) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // INPUT CHAVE PIX
+
         Text("FORMAS DE PAGAMENTO", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         TextField(
             value = chavePix,
             onValueChange = { chavePix = it },
             modifier = Modifier.fillMaxWidth(0.8f).padding(vertical = 8.dp),
-            // CORREÇÃO AQUI: Igual ao campo de cima
+
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = corCinzaBotao,
                 unfocusedContainerColor = corCinzaBotao,
@@ -125,7 +125,7 @@ fun ResgatePixScreen(onBackClick: () -> Unit) {
             textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
         )
 
-        // LOGO PIX
+
         Surface(
             modifier = Modifier.size(120.dp).padding(16.dp),
             shape = RoundedCornerShape(20.dp),
@@ -138,7 +138,7 @@ fun ResgatePixScreen(onBackClick: () -> Unit) {
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // BOTÃO RESGATAR
+
         Button(
             onClick = {
                 val pts = pontosAResgatar.toIntOrNull() ?: 0

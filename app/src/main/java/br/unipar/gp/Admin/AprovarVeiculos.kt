@@ -41,7 +41,7 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
             CircularProgressIndicator(color = Color.White)
         }
     } else {
-        // Extrai o mapa 'veiculo'
+
         val veiculoMap = dadosUsuario?.get("veiculo") as? Map<String, Any>
 
         Column(
@@ -56,20 +56,20 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
 
             Spacer(Modifier.height(20.dp))
 
-            // SEÇÃO COLETOR (Dados na raiz do documento)
+
             InfoCard(titulo = "COLETOR") {
-                // Verifique no seu Firebase se o campo chama-se 'nome' ou 'nomeCompleto'
+
                 InfoItem("NOME", dadosUsuario?.get("nome")?.toString() ?: "N/A")
                 InfoItem("EMAIL", dadosUsuario?.get("email")?.toString() ?: "N/A")
             }
 
-            // SEÇÃO PROPRIETÁRIO (Cuidado: no seu banco está 'propritario' sem o 'e')
+
             InfoCard(titulo = "PROPRIETÁRIO") {
                 InfoItem("NOME", veiculoMap?.get("proprietario")?.toString() ?: "N/A")
                 InfoItem("CPF", veiculoMap?.get("cpf")?.toString() ?: "N/A")
             }
 
-            // SEÇÃO VEÍCULO (placa, chassi, renavam)
+
             InfoCard(titulo = "VEÍCULO") {
                 InfoItem("PLACA", veiculoMap?.get("placa")?.toString() ?: "N/A")
                 InfoItem("CHASSI", veiculoMap?.get("chassi")?.toString() ?: "N/A")
@@ -78,7 +78,7 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
 
             Spacer(Modifier.height(24.dp))
 
-            // BOTÃO APROVAR
+
             Button(
                 onClick = {
                     FirebaseHelper.getFirestore().collection("usuarios").document(veiculoId)
@@ -97,7 +97,7 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
 
             Spacer(Modifier.height(12.dp))
 
-            // BOTÃO REJEITAR (Deleta o objeto veiculo para permitir novo cadastro)
+
             Button(
                 onClick = {
                     FirebaseHelper.getFirestore().collection("usuarios").document(veiculoId)

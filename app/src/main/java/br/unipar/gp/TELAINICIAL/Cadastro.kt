@@ -31,7 +31,7 @@ import br.unipar.gp.SERVICE.FirebaseHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Calcula força da senha: 0 = fraca, 1 = média, 2 = forte
+
 fun calcularForcaSenha(senha: String): Int {
     if (senha.length < 6) return 0
     var pontos = 0
@@ -69,12 +69,12 @@ fun CadastroScreen(
 
     val scope = rememberCoroutineScope()
 
-    // Força da senha calculada em tempo real
+
     val forcaSenha = calcularForcaSenha(senha)
     val forcaTexto = when (forcaSenha) { 0 -> "Fraca"; 1 -> "Média"; else -> "Forte" }
     val forcaCor   = when (forcaSenha) { 0 -> Color(0xFFE53935); 1 -> Color(0xFFFFA000); else -> Color(0xFF43A047) }
 
-    // Senhas não coincidem
+
     val senhasNaoCoincidem = confirmarSenha.isNotEmpty() && senha != confirmarSenha
 
     LaunchedEffect(showSuccessModal) {
@@ -97,7 +97,7 @@ fun CadastroScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // ← BOTÃO VOLTAR
+
             Row(modifier = Modifier.fillMaxWidth()) {
                 IconButton(onClick = onVoltarClick) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = Color.White)
@@ -113,7 +113,7 @@ fun CadastroScreen(
                 contentScale = ContentScale.Fit
             )
 
-            // CAMPO E-MAIL
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text("E-mail", color = Color.White, fontSize = 16.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
@@ -138,7 +138,7 @@ fun CadastroScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // CAMPO SENHA + OLHO + BARRA DE FORÇA
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text("Senha", color = Color.White, fontSize = 16.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
@@ -172,7 +172,7 @@ fun CadastroScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // BARRA DE FORÇA DA SENHA (só aparece quando o usuário começa a digitar)
+
                 if (senha.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
@@ -181,7 +181,7 @@ fun CadastroScreen(
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // 3 segmentos da barra
+
                         listOf(0, 1, 2).forEach { nivel ->
                             Box(
                                 modifier = Modifier
@@ -208,7 +208,7 @@ fun CadastroScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // CAMPO CONFIRMAR SENHA + OLHO + AVISO
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text("Confirmar senha", color = Color.White, fontSize = 16.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
@@ -230,7 +230,7 @@ fun CadastroScreen(
                             )
                         }
                     },
-                    // Borda vermelha se as senhas não coincidem
+
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor   = if (senhasNaoCoincidem) Color(0xFF4A0000) else corInputFundo,
                         unfocusedContainerColor = if (senhasNaoCoincidem) Color(0xFF4A0000) else corInputFundo,
@@ -243,7 +243,7 @@ fun CadastroScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // AVISO pequeno de senhas não coincidem
+
                 if (senhasNaoCoincidem) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -257,7 +257,7 @@ fun CadastroScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // BOTÃO CRIAR
+
             Button(
                 enabled = !isLoading && !senhasNaoCoincidem,
                 onClick = {
@@ -312,7 +312,7 @@ fun CadastroScreen(
             }
         }
 
-        // MODAL ERRO
+
         if (showErrorModal) {
             Dialog(onDismissRequest = { showErrorModal = false }) {
                 Card(shape = RoundedCornerShape(24.dp),
@@ -332,7 +332,7 @@ fun CadastroScreen(
             }
         }
 
-        // MODAL SUCESSO
+
         if (showSuccessModal) {
             Dialog(onDismissRequest = { }) {
                 Card(shape = RoundedCornerShape(24.dp),

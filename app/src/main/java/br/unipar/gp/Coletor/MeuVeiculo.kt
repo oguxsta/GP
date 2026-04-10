@@ -37,35 +37,35 @@ fun VehicleRegistrationScreen(onBackClick: () -> Unit) {
     var isLoading by remember { mutableStateOf(false) }
     var isFetchingData by remember { mutableStateOf(true) }
 
-    // Estados para Identificação (Serão salvos na raiz do documento)
+
     var nomeUsuario by remember { mutableStateOf("") }
     var emailUsuario by remember { mutableStateOf("") }
 
-    // Estados dos Campos do Veículo
+
     var proprietario by remember { mutableStateOf("") }
     var cpf by remember { mutableStateOf("") }
     var placa by remember { mutableStateOf("") }
     var chassi by remember { mutableStateOf("") }
     var renavam by remember { mutableStateOf("") }
 
-    // Estados de Validação
+
     var veiculoValidado by remember { mutableStateOf(false) }
     var temDadosSalvos by remember { mutableStateOf(false) }
 
-    // Estados dos Modais
+
     var showErrorModal by remember { mutableStateOf(false) }
     var showSuccessModal by remember { mutableStateOf(false) }
 
-    // CARREGAR DADOS EXISTENTES
+
     LaunchedEffect(Unit) {
-        // Tenta pegar nome e email do login atual (Firebase Auth)
+
         val userAuth = FirebaseHelper.usuarioAtual()
         nomeUsuario = userAuth?.displayName ?: ""
         emailUsuario = userAuth?.email ?: ""
 
         val dados = FirebaseHelper.obterDadosUsuarioLogado()
 
-        // Se o nome não estiver no perfil do Auth, tenta ler do Firestore
+
         if (nomeUsuario.isEmpty()) nomeUsuario = dados?.get("nome")?.toString() ?: ""
         if (emailUsuario.isEmpty()) emailUsuario = dados?.get("email")?.toString() ?: ""
 
@@ -74,7 +74,7 @@ fun VehicleRegistrationScreen(onBackClick: () -> Unit) {
 
         if (veiculo != null) {
             temDadosSalvos = true
-            // Aceita tanto 'propritario' (erro do banco) quanto 'proprietario'
+
             proprietario = veiculo["proprietario"] as? String ?: veiculo["proprietario"] as? String ?: ""
             cpf = veiculo["cpf"] as? String ?: ""
             placa = veiculo["placa"] as? String ?: ""
@@ -100,7 +100,7 @@ fun VehicleRegistrationScreen(onBackClick: () -> Unit) {
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // CABEÇALHO
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -123,7 +123,7 @@ fun VehicleRegistrationScreen(onBackClick: () -> Unit) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // STATUS DE VALIDAÇÃO
+
         if (temDadosSalvos) {
             val statusTexto = if (veiculoValidado) "VEÍCULO VALIDADO" else "AGUARDANDO VALIDAÇÃO"
             val statusCor = if (veiculoValidado) Color(0xFF4CAF50) else corAvisoAmarelo
@@ -144,7 +144,7 @@ fun VehicleRegistrationScreen(onBackClick: () -> Unit) {
         if (isFetchingData) {
             CircularProgressIndicator(color = Color.White)
         } else {
-            // CAMPOS
+
             CustomInputField("NOME COMPLETO", nomeUsuario, { nomeUsuario = it }, KeyboardOptions(capitalization = KeyboardCapitalization.Words), corInputFundo)
 
             CustomInputField("PROPRIETARIO", proprietario, { proprietario = it }, KeyboardOptions(capitalization = KeyboardCapitalization.Words), corInputFundo)
@@ -165,7 +165,7 @@ fun VehicleRegistrationScreen(onBackClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // BOTÃO DE REGISTRO
+
             if (!veiculoValidado) {
                 Button(
                     onClick = {

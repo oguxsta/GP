@@ -37,7 +37,7 @@ fun SuporteScreen(onBackClick: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // --- HEADER ---
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -59,7 +59,7 @@ fun SuporteScreen(onBackClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // --- ILUSTRAÇÃO/ÍCONE CENTRAL ---
+
             Icon(
                 Icons.Default.SupportAgent,
                 contentDescription = null,
@@ -79,7 +79,7 @@ fun SuporteScreen(onBackClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // --- CARD DE CONTATOS ---
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -112,7 +112,7 @@ fun SuporteScreen(onBackClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // --- MENSAGEM DE APOIO ---
+
             Surface(
                 color = corAmarela.copy(0.1f),
                 shape = RoundedCornerShape(16.dp),

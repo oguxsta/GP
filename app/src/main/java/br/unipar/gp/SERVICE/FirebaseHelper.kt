@@ -12,7 +12,7 @@ object FirebaseHelper {
     private val firestore = FirebaseFirestore.getInstance()
 
     fun getFirestore() = firestore
-    fun getAuth() = auth // Adicionado para facilitar acesso em outras telas
+    fun getAuth() = auth
     fun usuarioAtual() = auth.currentUser
 
     suspend fun cadastrar(email: String, senha: String): Result<Unit> {
@@ -112,10 +112,10 @@ object FirebaseHelper {
         return r * c
     }
 
-    // --- FUNÇÃO ATUALIZADA PARA SALVAR NOME E EMAIL NA RAIZ ---
+
     suspend fun registrarVeiculoColetor(
-        nome: String,          // Novo parâmetro
-        email: String,         // Novo parâmetro
+        nome: String,
+        email: String,
         proprietario: String,
         cpf: String,
         placa: String,
@@ -126,11 +126,11 @@ object FirebaseHelper {
             val uid = auth.currentUser?.uid ?: throw Exception("Usuário não logado")
 
             val dadosParaAtualizar = mapOf(
-                "nome" to nome,           // Salva na raiz para o Admin ver
-                "email" to email,         // Salva na raiz para o Admin ver
+                "nome" to nome,
+                "email" to email,
                 "veiculoValidado" to false,
                 "veiculo" to mapOf(
-                    "proprietario" to proprietario, // Ajustado para bater com seu banco
+                    "proprietario" to proprietario,
                     "cpf" to cpf,
                     "placa" to placa,
                     "chassi" to chassi,

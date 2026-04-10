@@ -27,7 +27,7 @@ fun PainelRecicladorScreen(
     onPremiosPontosClick: () -> Unit,
     onPedidosHistoricoClick: () -> Unit,
     onUsuarioClick: () -> Unit,
-    onSuporteClick: () -> Unit // <--- ADICIONADO PARA O SUPORTE
+    onSuporteClick: () -> Unit
 ) {
     val corFundoVerde = Color(0xFF16681A)
     val corCardEscuro = Color(0xFF09360E)
@@ -39,7 +39,7 @@ fun PainelRecicladorScreen(
             .background(corFundoVerde)
             .padding(24.dp)
     ) {
-        // --- CABEÇALHO ---
+
         Row(
             modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
             verticalAlignment = Alignment.CenterVertically,
@@ -57,13 +57,13 @@ fun PainelRecicladorScreen(
             }
         }
 
-        // --- CONTEÚDO CENTRALIZADO ---
+
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // CARD DE PONTOS
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -90,7 +90,7 @@ fun PainelRecicladorScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // BOTÃO REGISTRAR
+
             Button(
                 onClick = onRegistrarReciclagemClick,
                 modifier = Modifier.fillMaxWidth().height(70.dp),
@@ -105,7 +105,7 @@ fun PainelRecicladorScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // GRID DE SERVIÇOS
+
             val menus = listOf(
                 MenuData("Aprenda a\nReciclar", Icons.Default.MenuBook, onAprendaReciclarClick),
                 MenuData("Trocar\nPontos", Icons.Default.Redeem, onPremiosPontosClick),

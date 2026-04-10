@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                // Removido o Surface transparente que poderia interceptar cliques
+
                 AppNavigation()
             }
         }

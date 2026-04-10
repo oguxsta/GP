@@ -31,7 +31,7 @@ fun ListarValidacoesVeiculoScreen(onBackClick: () -> Unit, onItemClick: (String)
 
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("usuarios")
-            .whereEqualTo("veiculoValidado", false) // Filtro boolean correto
+            .whereEqualTo("veiculoValidado", false)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     Log.e("ERRO_FIREBASE", error.message.toString())
@@ -42,7 +42,7 @@ fun ListarValidacoesVeiculoScreen(onBackClick: () -> Unit, onItemClick: (String)
                 if (snapshot != null) {
                     listaVeiculos = snapshot.documents.map { doc ->
                         doc.data?.plus("id" to doc.id) ?: emptyMap()
-                    }.filter { it.containsKey("veiculo") } // Filtra se o objeto 'veiculo' existe
+                    }.filter { it.containsKey("veiculo") }
                 }
                 isLoading = false
             }
@@ -78,7 +78,7 @@ fun ListarValidacoesVeiculoScreen(onBackClick: () -> Unit, onItemClick: (String)
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(listaVeiculos) { usuario ->
-                        // Extraímos o mapa interno 'veiculo' que vimos no seu Firebase
+
                         val dadosVeiculo = usuario["veiculo"] as? Map<String, Any>
 
                         Card(
@@ -93,20 +93,20 @@ fun ListarValidacoesVeiculoScreen(onBackClick: () -> Unit, onItemClick: (String)
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    // Nome do usuário (está na raiz do documento)
+
                                     Text(
                                         text = usuario["nome"]?.toString()?.uppercase() ?: "COLETOR",
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    // Placa (está dentro do objeto 'veiculo')
+
                                     Text(
                                         text = "PLACA: ${dadosVeiculo?.get("placa") ?: "---"}",
                                         color = Color(0xFF8CC63F),
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    // Proprietário (está como 'propritario' no seu banco)
+
                                     Text(
                                         text = "PROPRIETÁRIO: ${dadosVeiculo?.get("proprietario") ?: "Não informado"}",
                                         color = Color.LightGray,

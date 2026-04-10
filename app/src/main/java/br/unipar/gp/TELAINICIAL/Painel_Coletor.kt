@@ -36,16 +36,16 @@ fun PainelColetorScreen(
     val corCardEscuro = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
 
-    // ESTADOS PARA TEMPO REAL
+    
     var coletasDisponiveisCount by remember { mutableIntStateOf(0) }
     var coletasFinalizadasCount by remember { mutableIntStateOf(0) }
     var saldoPontos by remember { mutableIntStateOf(0) }
 
-    // ESTADOS DE VALIDAÇÃO DO VEÍCULO
+
     var veiculoValidado by remember { mutableStateOf(false) }
     var temVeiculoCadastrado by remember { mutableStateOf(false) }
 
-    // 1. Monitora dados do Usuário (Veículo e Saldo)
+
     LaunchedEffect(Unit) {
         val uid = FirebaseHelper.usuarioAtual()?.uid
         if (uid != null) {
@@ -60,7 +60,7 @@ fun PainelColetorScreen(
         }
     }
 
-    // 2. Escuta coletas DISPONÍVEIS no radar
+
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("pedidos")
             .whereEqualTo("status", "DISPONIVEL")
@@ -69,7 +69,7 @@ fun PainelColetorScreen(
             }
     }
 
-    // 3. Escuta coletas FINALIZADAS pelo coletor logado
+
     LaunchedEffect(Unit) {
         val coletorUid = FirebaseHelper.usuarioAtual()?.uid
         if (coletorUid != null) {
@@ -84,7 +84,7 @@ fun PainelColetorScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(corFundoVerde).padding(24.dp)) {
 
-        // --- CABEÇALHO ---
+
         Row(
             modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
             verticalAlignment = Alignment.CenterVertically,
@@ -104,13 +104,13 @@ fun PainelColetorScreen(
             }
         }
 
-        // --- CONTEÚDO PRINCIPAL ---
+
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // CARD DE PEDIDOS DISPONÍVEIS (Radar)
+
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -144,7 +144,7 @@ fun PainelColetorScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // CARD DE RESUMO DE TRABALHO
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -167,7 +167,7 @@ fun PainelColetorScreen(
                 }
             }
 
-            // --- AVISO DE VEÍCULO ---
+
             if (!veiculoValidado) {
                 Spacer(modifier = Modifier.height(16.dp))
                 val mensagem = if (temVeiculoCadastrado) "Aguardando aprovação do veículo..." else "Cadastre um veículo para coletar!"
@@ -188,7 +188,7 @@ fun PainelColetorScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // GRID DE BOTÕES (AÇÕES)
+
             val menus = listOf(
                 MenuDataColetor("Pedidos", Icons.Default.Assignment, onPedidosClick),
                 MenuDataColetor("Histórico", Icons.Default.History, onHistoricoClick),

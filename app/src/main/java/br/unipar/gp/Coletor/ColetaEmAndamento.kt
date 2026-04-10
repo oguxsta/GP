@@ -28,11 +28,11 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
     var empresaSelecionada by remember { mutableStateOf<EmpresaDespache?>(null) }
     var coletaIniciada by remember { mutableStateOf(false) }
 
-    // Simulação Toledo - PR
+
     val minhaLat = -24.7249
     val minhaLon = -53.7413
 
-    // Cronômetro Reativo
+
     LaunchedEffect(coletaIniciada) {
         if (coletaIniciada) {
             while (true) {
@@ -60,7 +60,7 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
 
     Column(modifier = Modifier.fillMaxSize().background(corFundo).padding(20.dp)) {
 
-        // Header do Tempo
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = corCard),
@@ -101,7 +101,7 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
                     colors = CardDefaults.cardColors(
                         containerColor = if (selecionada) Color(0xFF1B5E20) else corCard
                     ),
-                    // Se já iniciou, não pode mais trocar de empresa para evitar fraudes de pontos
+
                     onClick = {
                         if (!coletaIniciada) {
                             empresaSelecionada = empresa.copy(
@@ -128,14 +128,14 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
             }
         }
 
-        // Botão de Ação
+
         if (empresaSelecionada != null) {
             Button(
                 onClick = {
                     if (!coletaIniciada) {
                         coletaIniciada = true
                     } else {
-                        // Passando os dados calculados para a MainActivity salvar no Firestore
+
                         onFinalizarClick(
                             empresaSelecionada!!.distanciaCalculada,
                             empresaSelecionada!!.pontosCalculados,

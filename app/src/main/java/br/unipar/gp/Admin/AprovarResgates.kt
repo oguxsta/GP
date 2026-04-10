@@ -28,11 +28,11 @@ fun AprovarResgateScreen(onBackClick: () -> Unit) {
     val corFundo = Color(0xFF116415)
     val context = LocalContext.current
 
-    // Lista de resgates pendentes
+
     var resgates by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    // Monitorar resgates pendentes no Firestore
+
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("resgates_pix")
             .whereEqualTo("status", "PENDENTE")

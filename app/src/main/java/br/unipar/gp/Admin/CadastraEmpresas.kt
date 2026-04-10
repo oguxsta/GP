@@ -29,17 +29,17 @@ fun GerenciarEmpresasScreen(onBackClick: () -> Unit) {
     val corFundo = Color(0xFF116415)
     val context = LocalContext.current
 
-    // Estados
+
     var empresas by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var exibindoFormulario by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
 
-    // Bloqueia o botão voltar do Android para fechar o formulário se ele estiver aberto
+
     BackHandler(enabled = exibindoFormulario) {
         exibindoFormulario = false
     }
 
-    // Busca empresas em tempo real
+
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("empresas_descarte")
             .addSnapshotListener { snapshot, _ ->
@@ -91,7 +91,7 @@ fun GerenciarEmpresasScreen(onBackClick: () -> Unit) {
             }
         }
 
-        // --- FORMULÁRIO EM OVERLAY (ANIMAÇÃO DE SUBIDA) ---
+
         AnimatedVisibility(
             visible = exibindoFormulario,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
@@ -147,12 +147,12 @@ fun FormularioEmpresaContent(onSucesso: () -> Unit, onCancelar: () -> Unit) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    // Estados
+
     var nome by remember { mutableStateOf("") }
     var lat by remember { mutableStateOf("") }
     var lon by remember { mutableStateOf("") }
 
-    // Materiais
+
     var papel by remember { mutableStateOf(false) }
     var pPapel by remember { mutableStateOf("10") }
     var metal by remember { mutableStateOf(false) }

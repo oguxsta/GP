@@ -22,7 +22,7 @@ fun WelcomeScreen(
     onEntrarClick: () -> Unit,
     onCadastrarClick: () -> Unit
 ) {
-    // Cores exatas extraídas da sua imagem
+
     val corFundoEscuro = Color(0xFF104A1B)
     val corTextoVerdeClaro = Color(0xFF8CC63F)
     val corBotao = Color(0xFF2C6C38)
@@ -37,17 +37,17 @@ fun WelcomeScreen(
     ) {
 
         Image(
-            painter = painterResource(id = R.drawable.logogreenpoints), // Nome do seu PNG
+            painter = painterResource(id = R.drawable.logogreenpoints),
             contentDescription = "Logo GreenPoints",
             modifier = Modifier
-                .size(240.dp) // Ajustei o tamanho para ficar imponente como na foto
+                .size(240.dp)
                 .padding(bottom = 8.dp),
             contentScale = ContentScale.Fit
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // TEXTO MOTIVACIONAL
+
         Text(
             text = "Juntos por um planeta\nmelhor!\nNo GreenPoints, cada\nmaterial reciclado vira\npontos e benefícios para\nvocê.",
             color = Color.White,
@@ -63,7 +63,7 @@ fun WelcomeScreen(
             onClick = onEntrarClick,
             colors = ButtonDefaults.buttonColors(containerColor = corBotao),
             shape = RoundedCornerShape(24.dp), // Bordas bem arredondadas
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp), // Sombrinha do botão
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
             modifier = Modifier
                 .fillMaxWidth(0.65f) // Ocupa 65% da largura da tela
                 .height(52.dp)

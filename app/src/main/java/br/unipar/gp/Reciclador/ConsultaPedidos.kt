@@ -80,7 +80,7 @@ fun ItemPedidoCard(pedido: Map<String, Any>, pedidoId: String, onClick: () -> Un
     val endereco = pedido["endereco"]?.toString() ?: ""
     val materiais = pedido["materiais"] as? Map<String, Any> ?: emptyMap()
 
-    // Cálculo dos pontos do card
+
     val v = (materiais["vidro"] as? Number)?.toInt() ?: 0
     val pa = (materiais["papel"] as? Number)?.toInt() ?: 0
     val pl = (materiais["plastico"] as? Number)?.toInt() ?: 0
@@ -104,7 +104,7 @@ fun ItemPedidoCard(pedido: Map<String, Any>, pedidoId: String, onClick: () -> Un
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "ID: ${pedidoId.take(4)}", color = Color.White.copy(0.7f), fontSize = 12.sp)
 
-                // Selo de Pontos
+
                 Surface(
                     color = Color.White.copy(alpha = 0.1f),
                     shape = RoundedCornerShape(8.dp)

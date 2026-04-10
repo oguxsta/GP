@@ -38,7 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// 1. Modelo de Dados para o Pedido
+
 data class Pedido(
     val id: String,
     val pontos: Int,
@@ -52,12 +52,12 @@ enum class StatusPedido {
 @Composable
 fun HistoryScreen(
     onBackClick: () -> Unit,
-    onPedidoClick: (String) -> Unit // Passamos o ID do pedido clicado para abrir os detalhes
+    onPedidoClick: (String) -> Unit
 ) {
-    // Cores base
+
     val corFundoVerde = Color(0xFF1B8721)
 
-    // Lista simulada (Mock) igual ao teu wireframe
+
     val listaPedidos = listOf(
         Pedido("30130", 55, StatusPedido.PENDENTE),
         Pedido("30124", 35, StatusPedido.CONCLUIDO),
@@ -76,7 +76,7 @@ fun HistoryScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            // CABEÇALHO
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,7 +107,7 @@ fun HistoryScreen(
             Spacer(modifier = Modifier.height(24.dp))
             Divider(color = Color.White.copy(alpha = 0.5f), thickness = 1.dp)
 
-            // LISTA DE PEDIDOS (O "FlatList" do Jetpack Compose)
+
             if (listaPedidos.isEmpty()) {
                 // Empty State
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -152,7 +152,7 @@ fun PedidoCard(pedido: Pedido, onClick: () -> Unit) {
                 .padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // TAG DE STATUS (Pendente ou Concluído)
+
             Box(
                 modifier = Modifier
                     .padding(top = 8.dp)
@@ -174,7 +174,7 @@ fun PedidoCard(pedido: Pedido, onClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // CONTEÚDO PRINCIPAL DO CARD
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -182,7 +182,7 @@ fun PedidoCard(pedido: Pedido, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Pontos (Círculo Branco)
+
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -197,7 +197,7 @@ fun PedidoCard(pedido: Pedido, onClick: () -> Unit) {
                     )
                 }
 
-                // Texto do Pedido
+
                 Text(
                     text = "PEDIDO #${pedido.id}",
                     color = Color.White,
@@ -205,7 +205,7 @@ fun PedidoCard(pedido: Pedido, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
 
-                // Ícone de Ação (Lápis ou Check)
+
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -225,7 +225,7 @@ fun PedidoCard(pedido: Pedido, onClick: () -> Unit) {
                 }
             }
 
-            // Se for pendente, mostra o ícone da lixeira como no design
+
             if (isPendente) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(

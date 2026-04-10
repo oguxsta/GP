@@ -28,11 +28,11 @@ fun EscolhaPerfilScreen(
     onQueroColetarClick: () -> Unit,
     onQueroReciclarClick: () -> Unit
 ) {
-    // Definição da paleta de cores conforme sua identidade visual
+
     val corFundoVerde = Color(0xFF16681A)
     val corBotao      = Color(0xFF09360E)
 
-    // Estados para controle de UI e Erros
+
     var isLoading     by remember { mutableStateOf(false) }
     var errorMessage  by remember { mutableStateOf("") }
     var showErrorModal by remember { mutableStateOf(false) }
@@ -48,7 +48,7 @@ fun EscolhaPerfilScreen(
     ) {
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Logo Principal do Aplicativo
+
         Image(
             painter = painterResource(id = R.drawable.logogreenpoints),
             contentDescription = "Logo GreenPoints",
@@ -58,7 +58,7 @@ fun EscolhaPerfilScreen(
             contentScale = ContentScale.Fit
         )
 
-        // Ilustração das Pessoas (Substituindo o antigo Box de marcação)
+
         Image(
             painter = painterResource(id = R.drawable.logopessoas),
             contentDescription = "Ilustração de Pessoas",
@@ -71,7 +71,7 @@ fun EscolhaPerfilScreen(
 
         Spacer(modifier = Modifier.height(48.dp))
 
-        // Título de Chamada
+
         Text(
             text = "AJUDE A DEIXAR O\nMUNDO MELHOR",
             color = Color.White,
@@ -89,7 +89,7 @@ fun EscolhaPerfilScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // BOTÃO QUERO COLETAR
+
         Button(
             enabled = !isLoading,
             onClick = {
@@ -126,7 +126,7 @@ fun EscolhaPerfilScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // BOTÃO QUERO RECICLAR
+
         Button(
             enabled = !isLoading,
             onClick = {
@@ -164,7 +164,7 @@ fun EscolhaPerfilScreen(
         Spacer(modifier = Modifier.height(48.dp))
     }
 
-    // DIALOG DE ERRO (MODAL)
+
     if (showErrorModal) {
         Dialog(onDismissRequest = { showErrorModal = false }) {
             Card(

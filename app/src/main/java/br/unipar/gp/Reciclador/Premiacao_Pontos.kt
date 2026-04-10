@@ -24,10 +24,10 @@ import br.unipar.gp.SERVICE.FirebaseHelper
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-// --- MODELOS DE DADOS ---
+
 data class Premio(val id: Int, val parceiro: String, val desconto: String, val custoPontos: Int, val sigla: String)
 
-// --- 1. TELA DE INTRODUÇÃO (Puxando dados Reais) ---
+
 @Composable
 fun RewardsIntroScreen(onBackClick: () -> Unit, onVerDescontosClick: () -> Unit) {
     val corFundoVerde = Color(0xFF1B8721)
@@ -35,7 +35,7 @@ fun RewardsIntroScreen(onBackClick: () -> Unit, onVerDescontosClick: () -> Unit)
 
     var totalPedidos by remember { mutableStateOf(0) }
 
-    // Busca total de reciclagens no Firebase
+
     LaunchedEffect(Unit) {
         val uid = FirebaseHelper.usuarioAtual()?.uid
         if (uid != null) {
@@ -77,7 +77,7 @@ fun RewardsIntroScreen(onBackClick: () -> Unit, onVerDescontosClick: () -> Unit)
     }
 }
 
-// --- 2. TELA MARKETPLACE (Com Débito de Pontos) ---
+
 @Composable
 fun RewardsMarketplaceScreen(onBackClick: () -> Unit, onResgateSucesso: (String) -> Unit) {
     val corFundoVerde = Color(0xFF1B8721)
@@ -97,7 +97,7 @@ fun RewardsMarketplaceScreen(onBackClick: () -> Unit, onResgateSucesso: (String)
         Premio(5, "Mercado Stock", "05% de desconto", 400, "STK")
     )
 
-    // Puxa o saldo real do usuário
+
     LaunchedEffect(Unit) {
         val uid = FirebaseHelper.usuarioAtual()?.uid
         if (uid != null) {
@@ -112,7 +112,7 @@ fun RewardsMarketplaceScreen(onBackClick: () -> Unit, onResgateSucesso: (String)
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Card de Saldo
+
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(corCardEscuro)) {
                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Stars, null, tint = Color(0xFFFBC02D))
@@ -147,12 +147,12 @@ fun RewardsMarketplaceScreen(onBackClick: () -> Unit, onResgateSucesso: (String)
                     scope.launch {
                         val uid = FirebaseHelper.usuarioAtual()?.uid
                         if (uid != null) {
-                            // DÉBITO NO FIREBASE
+
                             val novoSaldo = saldoAtual - premioSelecionado!!.custoPontos
                             FirebaseHelper.getFirestore().collection("usuarios").document(uid)
                                 .update("pontos", novoSaldo).await()
 
-                            // GERA SEQUENCIA ALEATORIA (Ex: SHL-8374-GP)
+
                             val voucher = "${premioSelecionado!!.sigla}-${(1000..9999).random()}-GP"
                             mostrarModalConfirmacao = false
                             onResgateSucesso(voucher)
@@ -164,7 +164,7 @@ fun RewardsMarketplaceScreen(onBackClick: () -> Unit, onResgateSucesso: (String)
     }
 }
 
-// --- 3. TELA DE VOUCHER COM QR CODE ---
+
 @Composable
 fun VoucherScreen(codigoGerado: String, onReturnHomeClick: () -> Unit) {
     val corFundoVerde = Color(0xFF1B8721)
@@ -180,14 +180,14 @@ fun VoucherScreen(codigoGerado: String, onReturnHomeClick: () -> Unit) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Simulação de QR Code
+
             Surface(modifier = Modifier.size(220.dp), color = Color.White, shape = RoundedCornerShape(12.dp)) {
                 Icon(Icons.Default.QrCode2, null, modifier = Modifier.padding(16.dp).fillMaxSize(), tint = Color.Black)
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Código Aleatório
+
             Surface(color = Color.White.copy(0.1f), shape = RoundedCornerShape(8.dp)) {
                 Text(
                     text = codigoGerado,
@@ -211,7 +211,7 @@ fun VoucherScreen(codigoGerado: String, onReturnHomeClick: () -> Unit) {
     }
 }
 
-// --- COMPONENTES AUXILIARES ---
+
 
 @Composable
 fun PremioCard(premio: Premio, onClick: () -> Unit) {

@@ -72,7 +72,7 @@ fun DescarteScreen(onBackClick: () -> Unit) {
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).background(corFundo)) {
-            // MAPA
+
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
@@ -87,7 +87,7 @@ fun DescarteScreen(onBackClick: () -> Unit) {
                 }
             }
 
-            // LISTA
+
             Card(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),

@@ -67,7 +67,7 @@ fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
             )
         }
     ) { paddingValues ->
-        // O Box principal com a cor de fundo
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -85,7 +85,7 @@ fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(listaColetas, key = { it["id"].toString() }) { coleta ->
-                        // Componente de Card Reescrito para máxima sensibilidade
+
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -96,7 +96,7 @@ fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
                             tonalElevation = 4.dp,
                             shadowElevation = 8.dp,
                             onClick = {
-                                // Forçamos a atualização do estado antes de abrir o modal
+
                                 coletaSelecionada = coleta
                                 showActionModal = true
                             }
@@ -121,7 +121,7 @@ fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
         }
     }
 
-    // --- DIALOG (Movido para fora do Scaffold para evitar conflito de UI) ---
+
     if (showActionModal && coletaSelecionada != null) {
         Dialog(onDismissRequest = { if (!isProcessing) showActionModal = false }) {
             Card(

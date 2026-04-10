@@ -24,9 +24,9 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LearnRecycleScreen(onBackClick: () -> Unit) {
-    val corFundoVerde = Color(0xFF16681A) // Verde escuro de fundo
+    val corFundoVerde = Color(0xFF16681A)
 
-    // Configuração do Carrossel (Pager) com 2 páginas
+
     val pagerState = rememberPagerState(pageCount = { 2 })
     val coroutineScope = rememberCoroutineScope()
 
@@ -38,7 +38,7 @@ fun LearnRecycleScreen(onBackClick: () -> Unit) {
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // O Carrossel que ocupa o espaço principal
+
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -46,12 +46,12 @@ fun LearnRecycleScreen(onBackClick: () -> Unit) {
                     .fillMaxWidth()
             ) { page ->
                 when (page) {
-                    0 -> TextInfoPage() // Página 1: Textos Informativos
-                    1 -> PointsTablePage() // Página 2: Tabela de Pontos
+                    0 -> TextInfoPage()
+                    1 -> PointsTablePage()
                 }
             }
 
-            // Rodapé de Navegação (Botões igual à imagem)
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -59,7 +59,7 @@ fun LearnRecycleScreen(onBackClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Botão Voltar/Anterior
+
                 Button(
                     onClick = {
                         coroutineScope.launch {
@@ -79,7 +79,7 @@ fun LearnRecycleScreen(onBackClick: () -> Unit) {
 
                 Spacer(modifier = Modifier.width(20.dp))
 
-                // Botão Próximo
+
                 Button(
                     onClick = {
                         coroutineScope.launch {
@@ -102,7 +102,7 @@ fun LearnRecycleScreen(onBackClick: () -> Unit) {
 
 @Composable
 fun TextInfoPage() {
-    val corCardInterno = Color(0xFF0D4612) // Verde levemente diferente para o card
+    val corCardInterno = Color(0xFF0D4612)
 
     Box(
         modifier = Modifier
@@ -170,7 +170,7 @@ fun PointsTablePage() {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Simulação da Imagem (Saco de Lixo)
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.8f)
@@ -178,13 +178,13 @@ fun PointsTablePage() {
                     .background(Color.Gray.copy(0.3f), shape = RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                // Aqui você pode colocar um Image() com a foto do saco de lixo
+
                 Icon(Icons.Default.Inventory, null, tint = Color.White, modifier = Modifier.size(60.dp))
             }
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Tabela de Pontos idêntica à imagem
+
             MaterialPointCard(icon = Icons.Default.WineBar, text = "Vidro: 20 pontos", backgroundColor = Color(0xFF00C853))
             Spacer(modifier = Modifier.height(14.dp))
             MaterialPointCard(icon = Icons.Default.Layers, text = "Papel: 40 pontos", backgroundColor = Color(0xFF1565C0))

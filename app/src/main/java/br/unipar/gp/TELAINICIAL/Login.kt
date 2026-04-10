@@ -75,7 +75,7 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
-            // ← BOTÃO VOLTAR
+
             Row(modifier = Modifier.fillMaxWidth()) {
                 IconButton(onClick = onVoltarClick) {
                     Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = Color.White)
@@ -91,7 +91,7 @@ fun LoginScreen(
                 contentScale = ContentScale.Fit
             )
 
-            // CAMPO E-MAIL
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text("E-mail", color = Color.White, fontSize = 16.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
@@ -115,7 +115,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // CAMPO SENHA + OLHO
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text("Senha", color = Color.White, fontSize = 16.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
@@ -151,7 +151,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.weight(1f))
 
-            // BOTÃO ENTRAR
+
             Button(
                 enabled = !isLoading,
                 onClick = {
@@ -224,7 +224,7 @@ fun LoginScreen(
             }
         }
 
-        // ── MODAL DE ERRO ──
+
         if (showErrorModal) {
             Dialog(onDismissRequest = { showErrorModal = false }) {
                 Card(
@@ -244,7 +244,7 @@ fun LoginScreen(
                         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color.LightGray)
                         Text(errorMessage, fontSize = 16.sp, color = Color.Black, textAlign = TextAlign.Center)
 
-                        // Botão "Cadastre-se aqui" aparece só quando não tem conta
+
                         if (errorTipo == "sem_conta") {
                             Spacer(modifier = Modifier.height(16.dp))
                             Button(
@@ -264,7 +264,7 @@ fun LoginScreen(
             }
         }
 
-        // ── MODAL DE SUCESSO ──
+
         if (showSuccessModal) {
             Dialog(onDismissRequest = { }) {
                 Card(shape = RoundedCornerShape(24.dp),

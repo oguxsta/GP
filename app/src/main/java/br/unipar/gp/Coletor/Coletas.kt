@@ -34,13 +34,13 @@ fun ListaColetasScreen(
     val corFundoVerde = Color(0xFF16681A)
     val corCardEscuro = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
-    val context = LocalContext.current // Adicionado para Toasts
+    val context = LocalContext.current
 
     val scope = rememberCoroutineScope()
     var listaPedidos by remember { mutableStateOf<List<PedidoColeta>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    // Estado para controlar qual card está processando o clique
+
     var processandoId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -99,9 +99,9 @@ fun ListaColetasScreen(
                             pedido = pedido,
                             corFundo = corCardEscuro,
                             corDestaque = corAmarela,
-                            isAcepting = processandoId == pedido.id, // Passa o estado de loading
+                            isAcepting = processandoId == pedido.id,
                             onAceitarClick = {
-                                if (processandoId == null) { // Evita múltiplos cliques
+                                if (processandoId == null) {
                                     processandoId = pedido.id
                                     scope.launch {
                                         val uid = FirebaseHelper.usuarioAtual()?.uid
@@ -173,7 +173,7 @@ fun CardColeta(
 
             Button(
                 onClick = onAceitarClick,
-                enabled = !isAcepting, // Desabilita enquanto processa
+                enabled = !isAcepting,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = corDestaque,

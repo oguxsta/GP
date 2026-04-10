@@ -46,7 +46,7 @@ fun RegisterRecyclingScreen(
     var showSuccessModal by remember { mutableStateOf(false) }
     var locationText by remember { mutableStateOf("Capturando localização GPS...") }
 
-    // Cálculo de pontos em tempo real
+
     val pontosTotais = (vidroCount * 20) + (papelCount * 40) + (plasticoCount * 60) + (metalCount * 100)
 
     LaunchedEffect(pedidoId) {
@@ -80,7 +80,7 @@ fun RegisterRecyclingScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            // PAINEL DE PONTOS DINÂMICO
+
             Card(
                 colors = CardDefaults.cardColors(containerColor = corAcentuacaoAmarela),
                 shape = RoundedCornerShape(16.dp),
