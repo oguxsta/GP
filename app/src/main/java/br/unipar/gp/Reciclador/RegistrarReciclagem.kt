@@ -44,16 +44,17 @@ fun RegisterRecyclingScreen(
     var metalCount by remember { mutableStateOf(0) }
     var papelCount by remember { mutableStateOf(0) }
     var showSuccessModal by remember { mutableStateOf(false) }
-    var locationText by remember { mutableStateOf("Capturando localização GPS...") }
+    var locationText by remember { mutableStateOf("Toledo, PR - Centro") }
 
-
+    // Calculador de Pontos em Tempo Real
     val pontosTotais = (vidroCount * 20) + (papelCount * 40) + (plasticoCount * 60) + (metalCount * 100)
 
+    // Efeito para carregar dados caso seja EDIÇÃO
     LaunchedEffect(pedidoId) {
         if (pedidoId != null) {
             try {
                 val doc = FirebaseHelper.getFirestore().collection("pedidos").document(pedidoId).get().await()
-                locationText = doc.getString("endereco") ?: ""
+                locationText = doc.getString("endereco") ?: "Endereço não encontrado"
                 val materiais = doc.get("materiais") as? Map<String, Any>
                 materiais?.let {
                     vidroCount = (it["vidro"] as? Number)?.toInt() ?: 0
@@ -75,19 +76,22 @@ fun RegisterRecyclingScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(corFundoVerde)) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally // CORRIGIDO: Alignment em vez de Arrangement
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-
+            // CARD DE EXIBIÇÃO DE PONTOS
             Card(
                 colors = CardDefaults.cardColors(containerColor = corAcentuacaoAmarela),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
@@ -108,6 +112,7 @@ fun RegisterRecyclingScreen(
             )
             Spacer(modifier = Modifier.height(32.dp))
 
+            // SELEÇÃO DE MATERIAIS
             Card(
                 shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(containerColor = corCardEscuro),
@@ -124,8 +129,12 @@ fun RegisterRecyclingScreen(
                     Text("Adicionar foto (Opcional)", color = Color.White.copy(0.7f), fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(
-                        modifier = Modifier.size(100.dp).background(corDivider, RoundedCornerShape(16.dp))
-                            .clip(RoundedCornerShape(16.dp)).clickable { }.align(Alignment.CenterHorizontally),
+                        modifier = Modifier
+                            .size(100.dp)
+                            .background(corDivider, RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { /* Abrir Camera */ }
+                            .align(Alignment.CenterHorizontally),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Default.AddAPhoto, null, tint = Color.White, modifier = Modifier.size(36.dp))
@@ -135,7 +144,8 @@ fun RegisterRecyclingScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // LOCALIZAÇÃO
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 Icon(Icons.Outlined.LocationOn, null, tint = corAcentuacaoAmarela, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(locationText, color = Color.White, fontSize = 14.sp)
@@ -152,13 +162,13 @@ fun RegisterRecyclingScreen(
 
             Spacer(modifier = Modifier.height(40.dp))
 
+            // BOTÕES DE AÇÃO
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 OutlinedButton(
                     onClick = onBackClick,
                     modifier = Modifier.height(56.dp).weight(1f),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    border = null
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
                 ) {
                     Text("Cancelar")
                 }
@@ -170,9 +180,21 @@ fun RegisterRecyclingScreen(
                         isLoading = true
                         scope.launch {
                             val result = if (pedidoId == null) {
-                                FirebaseHelper.registrarPedidoReciclagem(vidroCount, plasticoCount, metalCount, papelCount, locationText)
+                                FirebaseHelper.registrarPedidoReciclagem(
+                                    vidroCount, plasticoCount, metalCount, papelCount,
+                                    locationText, pontosTotais
+                                )
                             } else {
-                                FirebaseHelper.atualizarPedidoReciclagem(pedidoId, vidroCount, plasticoCount, metalCount, papelCount, locationText)
+                                // CORREÇÃO: Passando todos os parâmetros exigidos pelo novo FirebaseHelper
+                                FirebaseHelper.atualizarPedidoReciclagem(
+                                    pedidoId = pedidoId,
+                                    vidro = vidroCount,
+                                    plastico = plasticoCount,
+                                    metal = metalCount,
+                                    papel = papelCount,
+                                    endereco = locationText,
+                                    novosPontos = pontosTotais
+                                )
                             }
                             isLoading = false
                             if (result.isSuccess) showSuccessModal = true
@@ -180,27 +202,42 @@ fun RegisterRecyclingScreen(
                     },
                     modifier = Modifier.height(56.dp).weight(1f),
                     shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = corAcentuacaoAmarela, contentColor = corCardEscuro),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = corAcentuacaoAmarela,
+                        contentColor = corCardEscuro
+                    ),
                     enabled = (vidroCount + plasticoCount + metalCount + papelCount) > 0 && !isLoading
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), color = corCardEscuro, strokeWidth = 2.dp)
                     } else {
-                        Text(if (pedidoId == null) "Enviar Pedido" else "Salvar Alterações", fontWeight = FontWeight.Bold)
+                        Text(if (pedidoId == null) "Enviar Pedido" else "Salvar", fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
     }
 
+    // MODAL DE SUCESSO
     if (showSuccessModal) {
         Dialog(onDismissRequest = { }) {
-            Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))) {
-                Column(modifier = Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Card(
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(
+                    modifier = Modifier.padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally // CORRETO
+                ) {
                     Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(60.dp))
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text(if(pedidoId == null) "Registrado!" else "Atualizado!", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                    Text("Pontos: $pontosTotais", color = Color.Gray, fontSize = 14.sp)
+                    Text(
+                        text = if(pedidoId == null) "Registrado!" else "Atualizado!",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                    Text("Pontos Estimados: $pontosTotais GP", color = Color.Gray, fontSize = 14.sp)
                 }
             }
         }
@@ -210,7 +247,11 @@ fun RegisterRecyclingScreen(
 @Composable
 fun CounterRow(nome: String, count: Int, onAdd: () -> Unit, onRemove: () -> Unit, iconeMaterial: ImageVector) {
     val corCount = if (count > 0) Color(0xFFFBC02D) else Color.White
-    Row(modifier = Modifier.fillMaxWidth().height(60.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(60.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(iconeMaterial, null, tint = Color.White.copy(0.5f), modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(12.dp))
@@ -218,7 +259,11 @@ fun CounterRow(nome: String, count: Int, onAdd: () -> Unit, onRemove: () -> Unit
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onRemove, enabled = count > 0) {
-                Icon(Icons.Default.RemoveCircleOutline, null, tint = if (count > 0) Color.White else Color.White.copy(0.3f))
+                Icon(
+                    Icons.Default.RemoveCircleOutline,
+                    null,
+                    tint = if (count > 0) Color.White else Color.White.copy(0.3f)
+                )
             }
             Text(count.toString(), color = corCount, fontSize = 20.sp, fontWeight = FontWeight.Black)
             IconButton(onClick = onAdd) {

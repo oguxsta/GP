@@ -41,7 +41,6 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
             CircularProgressIndicator(color = Color.White)
         }
     } else {
-
         val veiculoMap = dadosUsuario?.get("veiculo") as? Map<String, Any>
 
         Column(
@@ -56,19 +55,15 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
 
             Spacer(Modifier.height(20.dp))
 
-
             InfoCard(titulo = "COLETOR") {
-
                 InfoItem("NOME", dadosUsuario?.get("nome")?.toString() ?: "N/A")
                 InfoItem("EMAIL", dadosUsuario?.get("email")?.toString() ?: "N/A")
             }
-
 
             InfoCard(titulo = "PROPRIETÁRIO") {
                 InfoItem("NOME", veiculoMap?.get("proprietario")?.toString() ?: "N/A")
                 InfoItem("CPF", veiculoMap?.get("cpf")?.toString() ?: "N/A")
             }
-
 
             InfoCard(titulo = "VEÍCULO") {
                 InfoItem("PLACA", veiculoMap?.get("placa")?.toString() ?: "N/A")
@@ -78,12 +73,22 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
 
             Spacer(Modifier.height(24.dp))
 
-
+            // --- BOTÃO APROVAR ---
             Button(
                 onClick = {
                     FirebaseHelper.getFirestore().collection("usuarios").document(veiculoId)
                         .update("veiculoValidado", true)
                         .addOnSuccessListener {
+                            // GERAR NOTIFICAÇÃO DE SUCESSO
+                            val notif = mapOf(
+                                "usuarioId" to veiculoId,
+                                "titulo" to "Veículo Aprovado! 🚛",
+                                "mensagem" to "Seu veículo foi validado com sucesso. Você já pode iniciar suas coletas!",
+                                "data" to System.currentTimeMillis(),
+                                "tipo" to "SUCESSO"
+                            )
+                            FirebaseHelper.getFirestore().collection("notificacoes").add(notif)
+
                             Toast.makeText(context, "Veículo aprovado!", Toast.LENGTH_SHORT).show()
                             onBackClick()
                         }
@@ -97,13 +102,26 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
 
             Spacer(Modifier.height(12.dp))
 
-
+            // --- BOTÃO REJEITAR ---
             Button(
                 onClick = {
                     FirebaseHelper.getFirestore().collection("usuarios").document(veiculoId)
-                        .update("veiculo", FieldValue.delete())
+                        .update(
+                            "veiculo", FieldValue.delete(),
+                            "veiculoValidado", false
+                        )
                         .addOnSuccessListener {
-                            Toast.makeText(context, "Cadastro rejeitado e dados excluídos!", Toast.LENGTH_SHORT).show()
+                            // GERAR NOTIFICAÇÃO DE ALERTA/REJEIÇÃO
+                            val notif = mapOf(
+                                "usuarioId" to veiculoId,
+                                "titulo" to "Cadastro Rejeitado ⚠️",
+                                "mensagem" to "Os dados do seu veículo foram rejeitados pelo administrador. Por favor, tente cadastrar novamente com dados válidos.",
+                                "data" to System.currentTimeMillis(),
+                                "tipo" to "ALERTA"
+                            )
+                            FirebaseHelper.getFirestore().collection("notificacoes").add(notif)
+
+                            Toast.makeText(context, "Cadastro rejeitado!", Toast.LENGTH_SHORT).show()
                             onBackClick()
                         }
                 },
@@ -121,6 +139,7 @@ fun ValidarVeiculoScreen(veiculoId: String, onBackClick: () -> Unit) {
     }
 }
 
+// (As funções InfoCard e InfoItem permanecem iguais abaixo)
 @Composable
 fun InfoCard(titulo: String, content: @Composable ColumnScope.() -> Unit) {
     Text(titulo, color = Color.White.copy(0.7f), fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(start = 4.dp))

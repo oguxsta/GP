@@ -2,53 +2,45 @@ package br.unipar.gp.Admin
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.zIndex
 import br.unipar.gp.SERVICE.FirebaseHelper
 import com.google.firebase.firestore.FieldValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
     val context = LocalContext.current
-    val corFundoVerde = Color(0xFF116415)
-    val corCardEscuro = Color(0xFF09360E)
+    val corFundo = Color(0xFF16681A)
+    val corCard = Color(0xFF09360E)
 
-    var listaColetas by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var listaPedidos by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-
-    // Estados do Modal
-    var showActionModal by remember { mutableStateOf(false) }
-    var coletaSelecionada by remember { mutableStateOf<Map<String, Any>?>(null) }
-    var isProcessing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("pedidos")
             .whereEqualTo("status", "FINALIZADO")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    isLoading = false
-                    return@addSnapshotListener
-                }
-                listaColetas = snapshot?.documents?.map {
-                    it.data?.plus("id" to it.id) ?: emptyMap()
+            .addSnapshotListener { snapshot, _ ->
+                listaPedidos = snapshot?.documents?.mapNotNull { doc ->
+                    val map = doc.data?.toMutableMap() ?: mutableMapOf()
+                    map["id"] = doc.id
+                    map
                 } ?: emptyList()
                 isLoading = false
             }
@@ -63,132 +55,27 @@ fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
                         Icon(Icons.Default.ArrowBack, null, tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = corCardEscuro)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = corCard)
             )
         }
-    ) { paddingValues ->
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(corFundoVerde)
-                .padding(paddingValues)
-        ) {
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding).background(corFundo)) {
             if (isLoading) {
-                CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
-            } else if (listaColetas.isEmpty()) {
-                Text("Nenhuma coleta pendente", color = Color.White.copy(0.6f), modifier = Modifier.align(Alignment.Center))
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Color.Yellow)
+                }
+            } else if (listaPedidos.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Nenhuma coleta pendente para validação.", color = Color.White.copy(0.6f))
+                }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(listaColetas, key = { it["id"].toString() }) { coleta ->
-
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(90.dp)
-                                .zIndex(1f), // Garante que o card esteja "acima" do fundo
-                            shape = RoundedCornerShape(12.dp),
-                            color = corCardEscuro,
-                            tonalElevation = 4.dp,
-                            shadowElevation = 8.dp,
-                            onClick = {
-
-                                coletaSelecionada = coleta
-                                showActionModal = true
-                            }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("PEDIDO: #${coleta["id"].toString().takeLast(6)}", color = Color.White.copy(0.5f), fontSize = 10.sp)
-                                    Text("${coleta["pontosGanhos"] ?: 0} PONTOS", color = Color(0xFF8CC63F), fontSize = 20.sp, fontWeight = FontWeight.Black)
-                                    Text("${coleta["endereco"] ?: "Toledo/PR"}", color = Color.LightGray, fontSize = 12.sp, maxLines = 1)
-                                }
-                                Icon(Icons.Default.ChevronRight, null, tint = Color.White)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-
-    if (showActionModal && coletaSelecionada != null) {
-        Dialog(onDismissRequest = { if (!isProcessing) showActionModal = false }) {
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEEEEEE))
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF1B5E20), modifier = Modifier.size(50.dp))
-
-                    Spacer(Modifier.height(16.dp))
-
-                    Text("VALIDAR PONTUAÇÃO", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        "Deseja creditar ${coletaSelecionada!!["pontosGanhos"]} pontos para este coletor?",
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = Color.DarkGray
-                    )
-
-                    Spacer(Modifier.height(24.dp))
-
-                    if (isProcessing) {
-                        CircularProgressIndicator(color = corFundoVerde)
-                    } else {
-                        Button(
-                            onClick = {
-                                val pId = coletaSelecionada!!["id"].toString()
-                                val cId = coletaSelecionada!!["coletorId"]?.toString()
-                                val pts = (coletaSelecionada!!["pontosGanhos"] as? Number)?.toInt() ?: 0
-
-                                if (!cId.isNullOrEmpty()) {
-                                    isProcessing = true
-                                    processarValidacao(pId, cId, pts, context) {
-                                        isProcessing = false
-                                        showActionModal = false
-                                        coletaSelecionada = null
-                                    }
-                                } else {
-                                    Toast.makeText(context, "Erro: Sem ID do coletor", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("PONTUAR AGORA", fontWeight = FontWeight.Bold)
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        TextButton(
-                            onClick = {
-                                isProcessing = true
-                                rejeitarColeta(coletaSelecionada!!["id"].toString(), context) {
-                                    isProcessing = false
-                                    showActionModal = false
-                                    coletaSelecionada = null
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("RECUSAR", color = Color.Red)
+                    items(listaPedidos) { pedido ->
+                        CardPedidoAdmin(pedido) { aprovado ->
+                            processarValidacao(pedido, aprovado, context)
                         }
                     }
                 }
@@ -197,23 +84,116 @@ fun ValidarColetasAdminScreen(onBackClick: () -> Unit) {
     }
 }
 
-private fun processarValidacao(pedidoId: String, coletorUid: String, pontos: Int, context: android.content.Context, onComplete: () -> Unit) {
+@Composable
+fun CardPedidoAdmin(pedido: Map<String, Any>, onAction: (Boolean) -> Unit) {
+    val materiaisMap = pedido["materiais"] as? Map<String, Long>
+    val resumoMateriais = materiaisMap?.filter { it.value > 0 }
+        ?.map { "${it.key.replaceFirstChar { c -> c.uppercase() }}: ${it.value}" }
+        ?.joinToString(", ") ?: "Nenhum material detectado"
+
+    val ptsReciclador = pedido["pontos"]?.toString()?.toDoubleOrNull()?.toInt() ?: 0
+    val ptsColetor = pedido["pontosGanhos"]?.toString()?.toDoubleOrNull()?.toInt() ?: (ptsReciclador / 2)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF09360E)),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(text = "Materiais: $resumoMateriais", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(text = "Endereço: ${pedido["endereco"] ?: "N/A"}", color = Color.White.copy(0.7f), fontSize = 13.sp)
+
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Color.White.copy(0.1f))
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("RECICLADOR", color = Color.White.copy(0.5f), fontSize = 10.sp)
+                    Text("$ptsReciclador GP", color = Color(0xFFFBC02D), fontSize = 16.sp, fontWeight = FontWeight.Black)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("COLETOR", color = Color.White.copy(0.5f), fontSize = 10.sp)
+                    Text("$ptsColetor GP", color = Color(0xFF8CC63F), fontSize = 16.sp, fontWeight = FontWeight.Black)
+                }
+            }
+
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { onAction(false) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red), border = BorderStroke(1.dp, Color.Red)) {
+                    Icon(Icons.Default.Close, null)
+                    Text(" Reprovar")
+                }
+                Button(onClick = { onAction(true) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))) {
+                    Icon(Icons.Default.Check, null)
+                    Text(" Aprovar")
+                }
+            }
+        }
+    }
+}
+
+fun processarValidacao(pedido: Map<String, Any>, aprovado: Boolean, context: android.content.Context) {
     val db = FirebaseHelper.getFirestore()
-    db.collection("pedidos").document(pedidoId).update("status", "CONCLUIDO")
-        .addOnSuccessListener {
-            db.collection("usuarios").document(coletorUid).update("pontos", FieldValue.increment(pontos.toLong()))
-                .addOnSuccessListener {
-                    Toast.makeText(context, "Sucesso!", Toast.LENGTH_SHORT).show()
-                    onComplete()
-                }
-        }
-}
+    val pedidoId = pedido["id"] as String
+    val recicladorId = pedido["usuarioId"] as? String
+    val coletorId = pedido["coletorId"] as? String
 
-private fun rejeitarColeta(pedidoId: String, context: android.content.Context, onComplete: () -> Unit) {
-    FirebaseHelper.getFirestore().collection("pedidos").document(pedidoId)
-        .update("status", "DISPONIVEL", "coletorId", null)
-        .addOnSuccessListener {
-            Toast.makeText(context, "Rejeitado", Toast.LENGTH_SHORT).show()
-            onComplete()
+    val pontosReciclador = pedido["pontos"]?.toString()?.toDoubleOrNull()?.toLong() ?: 0L
+    val pontosColetor = pedido["pontosGanhos"]?.toString()?.toDoubleOrNull()?.toLong() ?: (pontosReciclador / 2)
+
+    if (aprovado) {
+        val batch = db.batch()
+        val pedidoRef = db.collection("pedidos").document(pedidoId)
+        batch.update(pedidoRef, "status", "VALIDADO")
+
+        if (recicladorId != null) {
+            val recRef = db.collection("usuarios").document(recicladorId)
+            batch.update(recRef, "pontos", FieldValue.increment(pontosReciclador))
+
+            // NOTIFICAÇÃO RECICLADOR
+            val notifRec = mapOf(
+                "usuarioId" to recicladorId,
+                "titulo" to "Pontos Recebidos! ♻️",
+                "mensagem" to "Sua reciclagem foi validada. Você recebeu $pontosReciclador GP!",
+                "data" to System.currentTimeMillis(),
+                "tipo" to "SUCESSO"
+            )
+            db.collection("notificacoes").add(notifRec)
         }
+
+        if (coletorId != null) {
+            val colRef = db.collection("usuarios").document(coletorId)
+            batch.update(colRef, "pontos", FieldValue.increment(pontosColetor))
+
+            // NOTIFICAÇÃO COLETOR
+            val notifCol = mapOf(
+                "usuarioId" to coletorId,
+                "titulo" to "Coleta Aprovada! 🚛",
+                "mensagem" to "Sua viagem foi validada pelo Admin. +$pontosColetor GP na carteira.",
+                "data" to System.currentTimeMillis(),
+                "tipo" to "SUCESSO"
+            )
+            db.collection("notificacoes").add(notifCol)
+        }
+
+        batch.commit().addOnSuccessListener {
+            Toast.makeText(context, "Sucesso! Saldo atualizado para ambos.", Toast.LENGTH_SHORT).show()
+        }
+    } else {
+        // REPROVAÇÃO
+        db.collection("pedidos").document(pedidoId)
+            .update("status", "DISPONIVEL", "coletorId", null, "pontosGanhos", null)
+            .addOnSuccessListener {
+                // AVISA O COLETOR QUE DEU RUIM
+                if (coletorId != null) {
+                    val notifErro = mapOf(
+                        "usuarioId" to coletorId,
+                        "titulo" to "Coleta Recusada ❌",
+                        "mensagem" to "O Admin não validou sua última coleta. O pedido retornou ao mapa.",
+                        "data" to System.currentTimeMillis(),
+                        "tipo" to "ALERTA"
+                    )
+                    db.collection("notificacoes").add(notifErro)
+                }
+                Toast.makeText(context, "Pedido devolvido ao mapa.", Toast.LENGTH_SHORT).show()
+            }
+    }
 }

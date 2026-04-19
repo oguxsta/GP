@@ -28,10 +28,8 @@ fun EscolhaPerfilScreen(
     onQueroColetarClick: () -> Unit,
     onQueroReciclarClick: () -> Unit
 ) {
-
     val corFundoVerde = Color(0xFF16681A)
     val corBotao      = Color(0xFF09360E)
-
 
     var isLoading     by remember { mutableStateOf(false) }
     var errorMessage  by remember { mutableStateOf("") }
@@ -48,29 +46,21 @@ fun EscolhaPerfilScreen(
     ) {
         Spacer(modifier = Modifier.height(32.dp))
 
-
         Image(
             painter = painterResource(id = R.drawable.logogreenpoints),
             contentDescription = "Logo GreenPoints",
-            modifier = Modifier
-                .size(240.dp)
-                .padding(bottom = 8.dp),
+            modifier = Modifier.size(240.dp).padding(bottom = 8.dp),
             contentScale = ContentScale.Fit
         )
 
-
         Image(
             painter = painterResource(id = R.drawable.logopessoas),
-            contentDescription = "Ilustração de Pessoas",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .padding(horizontal = 8.dp),
+            contentDescription = "Ilustração",
+            modifier = Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 8.dp),
             contentScale = ContentScale.Fit
         )
 
         Spacer(modifier = Modifier.height(48.dp))
-
 
         Text(
             text = "AJUDE A DEIXAR O\nMUNDO MELHOR",
@@ -89,36 +79,31 @@ fun EscolhaPerfilScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-
+        // BOTÃO COLETOR
         Button(
             enabled = !isLoading,
             onClick = {
                 isLoading = true
                 scope.launch {
+                    // Agora a referência existe no FirebaseHelper!
                     val resultado = FirebaseHelper.salvarPerfil("coletor")
                     isLoading = false
                     resultado.fold(
                         onSuccess = { onQueroColetarClick() },
-                        onFailure = {
-                            errorMessage = "Erro ao salvar perfil.\nTente novamente."
+                        onFailure = { erro ->
+                            errorMessage = erro.message ?: "Erro ao salvar perfil."
                             showErrorModal = true
                         }
                     )
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth(0.8f)
-                .height(56.dp),
+            modifier = Modifier.fillMaxWidth(0.8f).height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = corBotao),
             shape = RoundedCornerShape(24.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
         ) {
             if (isLoading) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
-                )
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             } else {
                 Text("Quero Coletar", color = Color.White, fontSize = 18.sp)
             }
@@ -126,7 +111,7 @@ fun EscolhaPerfilScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-
+        // BOTÃO RECICLADOR
         Button(
             enabled = !isLoading,
             onClick = {
@@ -136,26 +121,20 @@ fun EscolhaPerfilScreen(
                     isLoading = false
                     resultado.fold(
                         onSuccess = { onQueroReciclarClick() },
-                        onFailure = {
-                            errorMessage = "Erro ao salvar perfil.\nTente novamente."
+                        onFailure = { erro ->
+                            errorMessage = erro.message ?: "Erro ao salvar perfil."
                             showErrorModal = true
                         }
                     )
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth(0.8f)
-                .height(56.dp),
+            modifier = Modifier.fillMaxWidth(0.8f).height(56.dp),
             colors = ButtonDefaults.buttonColors(containerColor = corBotao),
             shape = RoundedCornerShape(24.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
         ) {
             if (isLoading) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp
-                )
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             } else {
                 Text("Quero Reciclar", color = Color.White, fontSize = 18.sp)
             }
@@ -164,7 +143,7 @@ fun EscolhaPerfilScreen(
         Spacer(modifier = Modifier.height(48.dp))
     }
 
-
+    // MODAL DE ERRO
     if (showErrorModal) {
         Dialog(onDismissRequest = { showErrorModal = false }) {
             Card(
@@ -175,19 +154,9 @@ fun EscolhaPerfilScreen(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "ERRO",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Red
-                    )
+                    Text("ERRO", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Red)
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-                    Text(
-                        text = errorMessage,
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center,
-                        color = Color.DarkGray
-                    )
+                    Text(errorMessage, fontSize = 16.sp, textAlign = TextAlign.Center, color = Color.DarkGray)
                     Spacer(modifier = Modifier.height(16.dp))
                     TextButton(onClick = { showErrorModal = false }) {
                         Text("OK", fontWeight = FontWeight.Bold, color = corFundoVerde)

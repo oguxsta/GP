@@ -9,7 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.unipar.gp.SERVICE.FirebaseHelper
 
 @Composable
 fun PainelRecicladorScreen(
@@ -33,13 +34,33 @@ fun PainelRecicladorScreen(
     val corCardEscuro = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
 
+    // --- LÓGICA DE SALDO EM TEMPO REAL ---
+    var saldoValidado by remember { mutableLongStateOf(0L) }
+    val uid = FirebaseHelper.usuarioAtual()?.uid
+
+    LaunchedEffect(uid) {
+        if (uid != null) {
+            // Criamos um listener que fica "ouvindo" o documento do usuário
+            val listener = FirebaseHelper.getFirestore()
+                .collection("usuarios")
+                .document(uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null && snapshot != null) {
+                        // Pegamos o campo "pontos" que o Admin incrementa na validação
+                        saldoValidado = snapshot.getLong("pontos") ?: 0L
+                    }
+                }
+        }
+    }
+    // -------------------------------------
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(corFundoVerde)
             .padding(24.dp)
     ) {
-
+        // Top Bar
         Row(
             modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
             verticalAlignment = Alignment.CenterVertically,
@@ -57,13 +78,12 @@ fun PainelRecicladorScreen(
             }
         }
 
-
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
+            // CARD DE SALDO CORRIGIDO
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -74,7 +94,8 @@ fun PainelRecicladorScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Stars, null, tint = corAmarela, modifier = Modifier.size(32.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("0 Pontos", color = corAmarela, fontWeight = FontWeight.Black, fontSize = 28.sp)
+                        // AGORA EXIBE O SALDO REAL DO BANCO
+                        Text("$saldoValidado Pontos", color = corAmarela, fontWeight = FontWeight.Black, fontSize = 28.sp)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(color = Color.White.copy(0.1f), shape = RoundedCornerShape(8.dp)) {
@@ -90,7 +111,7 @@ fun PainelRecicladorScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-
+            // Botão Nova Reciclagem
             Button(
                 onClick = onRegistrarReciclagemClick,
                 modifier = Modifier.fillMaxWidth().height(70.dp),
@@ -105,12 +126,12 @@ fun PainelRecicladorScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-
+            // Grid de Menus
             val menus = listOf(
                 MenuData("Aprenda a\nReciclar", Icons.Default.MenuBook, onAprendaReciclarClick),
                 MenuData("Trocar\nPontos", Icons.Default.Redeem, onPremiosPontosClick),
                 MenuData("Meus\nPedidos", Icons.Default.History, onPedidosHistoricoClick),
-                MenuData("Suporte", Icons.Default.SupportAgent, onSuporteClick) // <--- CONECTADO AQUI
+                MenuData("Suporte", Icons.Default.SupportAgent, onSuporteClick)
             )
 
             LazyVerticalGrid(

@@ -21,6 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.unipar.gp.SERVICE.FirebaseHelper
 
+// 1. DATA CLASS (Movida para o topo/fora para garantir visibilidade)
+data class MenuDataColetor(
+    val titulo: String,
+    val icone: ImageVector,
+    val acao: () -> Unit
+)
+
 @Composable
 fun PainelColetorScreen(
     onBackClick: () -> Unit,
@@ -36,15 +43,12 @@ fun PainelColetorScreen(
     val corCardEscuro = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
 
-    
     var coletasDisponiveisCount by remember { mutableIntStateOf(0) }
-    var coletasFinalizadasCount by remember { mutableIntStateOf(0) }
+    var coletasValidadasCount by remember { mutableIntStateOf(0) }
     var saldoPontos by remember { mutableIntStateOf(0) }
-
 
     var veiculoValidado by remember { mutableStateOf(false) }
     var temVeiculoCadastrado by remember { mutableStateOf(false) }
-
 
     LaunchedEffect(Unit) {
         val uid = FirebaseHelper.usuarioAtual()?.uid
@@ -60,7 +64,6 @@ fun PainelColetorScreen(
         }
     }
 
-
     LaunchedEffect(Unit) {
         FirebaseHelper.getFirestore().collection("pedidos")
             .whereEqualTo("status", "DISPONIVEL")
@@ -69,21 +72,26 @@ fun PainelColetorScreen(
             }
     }
 
-
     LaunchedEffect(Unit) {
         val coletorUid = FirebaseHelper.usuarioAtual()?.uid
         if (coletorUid != null) {
             FirebaseHelper.getFirestore().collection("pedidos")
-                .whereEqualTo("status", "FINALIZADO")
+                .whereEqualTo("status", "VALIDADO")
                 .whereEqualTo("coletorId", coletorUid)
                 .addSnapshotListener { snapshot, _ ->
-                    coletasFinalizadasCount = snapshot?.size() ?: 0
+                    coletasValidadasCount = snapshot?.size() ?: 0
                 }
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(corFundoVerde).padding(24.dp)) {
+    val nivel = when {
+        saldoPontos >= 5000 -> "Diamante"
+        saldoPontos >= 2000 -> "Ouro"
+        saldoPontos >= 500 -> "Prata"
+        else -> "Bronze"
+    }
 
+    Box(modifier = Modifier.fillMaxSize().background(corFundoVerde).padding(24.dp)) {
 
         Row(
             modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
@@ -95,7 +103,7 @@ fun PainelColetorScreen(
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("SALDO ATUAL", color = Color.White.copy(0.7f), fontSize = 10.sp)
+                Text("SALDO VALIDADO", color = Color.White.copy(0.7f), fontSize = 10.sp)
                 Text("$saldoPontos pts", color = corAmarela, fontWeight = FontWeight.Black, fontSize = 20.sp)
             }
 
@@ -104,13 +112,11 @@ fun PainelColetorScreen(
             }
         }
 
-
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -138,12 +144,11 @@ fun PainelColetorScreen(
                         fontSize = 54.sp,
                         fontWeight = FontWeight.Black
                     )
-                    Text("COLETAS DISPONÍVEIS", color = Color.White.copy(0.5f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("COLETAS NO MAPA", color = Color.White.copy(0.5f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -156,17 +161,16 @@ fun PainelColetorScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("CONCLUÍDAS", color = Color.White.copy(0.6f), fontSize = 11.sp)
-                        Text("$coletasFinalizadasCount", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("VALIDADAS", color = Color.White.copy(0.6f), fontSize = 11.sp)
+                        Text("$coletasValidadasCount", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
-                    Divider(modifier = Modifier.height(30.dp).width(1.dp), color = Color.White.copy(0.2f))
+                    VerticalDivider(modifier = Modifier.height(30.dp).width(1.dp), color = Color.White.copy(0.2f))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("NÍVEL", color = Color.White.copy(0.6f), fontSize = 11.sp)
-                        Text("Bronze", color = corAmarela, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(nivel, color = corAmarela, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-
 
             if (!veiculoValidado) {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -188,7 +192,6 @@ fun PainelColetorScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-
             val menus = listOf(
                 MenuDataColetor("Pedidos", Icons.Default.Assignment, onPedidosClick),
                 MenuDataColetor("Histórico", Icons.Default.History, onHistoricoClick),
@@ -204,17 +207,18 @@ fun PainelColetorScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth().height(240.dp)
             ) {
-                items(menus.size) { index ->
-                    val isClickable = if (menus[index].titulo == "Pedidos") veiculoValidado else true
-                    BoxMenuColetor(menus[index], isClickable)
+                // CORREÇÃO: Especificando explicitamente o tipo do index como Int
+                items(menus.size) { index: Int ->
+                    val menu = menus[index]
+                    val isClickable = if (menu.titulo == "Pedidos") veiculoValidado else true
+                    BoxMenuColetor(menu, isClickable)
                 }
             }
         }
     }
 }
 
-data class MenuDataColetor(val titulo: String, val icone: ImageVector, val acao: () -> Unit)
-
+// 2. FUNÇÃO BOXMENU (Explicitamente declarada no arquivo)
 @Composable
 fun BoxMenuColetor(menu: MenuDataColetor, enabled: Boolean = true) {
     Card(

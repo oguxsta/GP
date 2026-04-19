@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
 data class PedidoColeta(
     val id: String = "",
     val endereco: String = "",
-    val materiais: Map<String, Int> = emptyMap()
+    val materiais: Map<String, Int> = emptyMap(),
+    val usuarioId: String = "" // Adicionado para sabermos quem notificar
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,8 +40,6 @@ fun ListaColetasScreen(
     val scope = rememberCoroutineScope()
     var listaPedidos by remember { mutableStateOf<List<PedidoColeta>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
-
-
     var processandoId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -56,7 +55,8 @@ fun ListaColetasScreen(
                     PedidoColeta(
                         id = doc.id,
                         endereco = doc.getString("endereco") ?: "Sem endereço",
-                        materiais = materiaisMap
+                        materiais = materiaisMap,
+                        usuarioId = doc.getString("usuarioId") ?: "" // Pegamos o ID do dono
                     )
                 } ?: emptyList()
 
@@ -106,7 +106,10 @@ fun ListaColetasScreen(
                                     scope.launch {
                                         val uid = FirebaseHelper.usuarioAtual()?.uid
                                         if (uid != null) {
-                                            FirebaseHelper.getFirestore().collection("pedidos")
+                                            val db = FirebaseHelper.getFirestore()
+
+                                            // 1. Atualiza o status do pedido
+                                            db.collection("pedidos")
                                                 .document(pedido.id)
                                                 .update(mapOf(
                                                     "status" to "EM_ANDAMENTO",
@@ -114,6 +117,18 @@ fun ListaColetasScreen(
                                                     "dataInicio" to com.google.firebase.Timestamp.now()
                                                 ))
                                                 .addOnSuccessListener {
+                                                    // 2. ENVIAR NOTIFICAÇÃO AO RECICLADOR
+                                                    if (pedido.usuarioId.isNotEmpty()) {
+                                                        val notificacao = mapOf(
+                                                            "usuarioId" to pedido.usuarioId,
+                                                            "titulo" to "Coletor a caminho! 🚛",
+                                                            "mensagem" to "Boas notícias! Um coletor aceitou seu pedido e já está se deslocando.",
+                                                            "data" to System.currentTimeMillis(),
+                                                            "tipo" to "INFO"
+                                                        )
+                                                        db.collection("notificacoes").add(notificacao)
+                                                    }
+
                                                     processandoId = null
                                                     onColetaAceita(pedido.id)
                                                 }

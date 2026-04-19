@@ -15,24 +15,53 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.unipar.gp.SERVICE.FirebaseHelper
 import br.unipar.gp.SERVICE.FirebaseHelper.calcularDistancia
 import kotlinx.coroutines.delay
 
 @Composable
-fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, tempo: String) -> Unit) {
+fun ColetaEmAndamentoScreen(onFinalizarClick: (Double, Int, String) -> Unit) {
     val corFundo = Color(0xFF16681A)
     val corCard = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
 
     var segundos by remember { mutableLongStateOf(0L) }
+
+    // FIX: Especificando o tipo explicitamente para evitar erros de inferência
     var empresaSelecionada by remember { mutableStateOf<EmpresaDespache?>(null) }
     var coletaIniciada by remember { mutableStateOf(false) }
+    var empresasDoAdmin by remember { mutableStateOf<List<EmpresaDespache>>(emptyList()) }
 
-
+    // Simulação da posição do coletor (Toledo)
     val minhaLat = -24.7249
     val minhaLon = -53.7413
 
+    // Busca em tempo real da coleção empresas_descartes
+    LaunchedEffect(Unit) {
+        FirebaseHelper.getFirestore().collection("empresas_descarte")
+            .addSnapshotListener { snapshot, _ ->
+                val lista = snapshot?.documents?.mapNotNull { doc ->
+                    val latVal = doc.get("lat")?.toString()?.toDoubleOrNull() ?: 0.0
+                    val lonVal = doc.get("lon")?.toString()?.toDoubleOrNull() ?: 0.0
 
+                    val dist = calcularDistancia(minhaLat, minhaLon, latVal, lonVal)
+                    val pts = (dist * 100).toInt().coerceAtLeast(10)
+
+                    EmpresaDespache(
+                        id = doc.id,
+                        nome = doc.getString("nome") ?: "Destino",
+                        lat = latVal,
+                        lon = lonVal,
+                        distanciaCalculada = dist,
+                        pontosCalculados = pts
+                    )
+                }?.sortedBy { it.distanciaCalculada } ?: emptyList()
+
+                empresasDoAdmin = lista
+            }
+    }
+
+    // Cronômetro de coleta
     LaunchedEffect(coletaIniciada) {
         if (coletaIniciada) {
             while (true) {
@@ -50,17 +79,9 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
         else String.format("%02d:%02d", m, s)
     }
 
-    val empresasDescarte = remember {
-        listOf(
-            EmpresaDespache("1", "EcoPonto Jd. Porto Alegre", -24.7088, -53.7255),
-            EmpresaDespache("2", "Recicla Toledo Sul", -24.7450, -53.7580),
-            EmpresaDespache("3", "Central de Resíduos Oeste", -24.7150, -53.7800)
-        )
-    }
-
     Column(modifier = Modifier.fillMaxSize().background(corFundo).padding(20.dp)) {
 
-
+        // CARD DO TIMER
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = corCard),
@@ -68,7 +89,7 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
         ) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (coletaIniciada) "TEMPO EM MOVIMENTO" else "AGUARDANDO INÍCIO",
+                    text = if (coletaIniciada) "TEMPO EM MOVIMENTO" else "AGUARDANDO INÍCIO",
                     color = Color.White.copy(0.7f),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -78,38 +99,22 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+        Text("SELECIONE O DESTINO:", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 
-        Text(
-            if (!coletaIniciada) "SELECIONE O DESTINO DO DESCARTE:" else "DESTINO DEFINIDO:",
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp
-        )
-
+        // LISTA DE DESTINOS DO ADMIN
         LazyColumn(
             modifier = Modifier.weight(1f).padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(empresasDescarte) { empresa ->
-                val dist = calcularDistancia(minhaLat, minhaLon, empresa.lat, empresa.lon)
-                val pontos = (dist * 100).toInt().coerceAtLeast(10) // Mínimo de 10 pontos
+            items(empresasDoAdmin) { empresa ->
                 val selecionada = empresaSelecionada?.id == empresa.id
-
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = if (selecionada) Color(0xFF1B5E20) else corCard
                     ),
-
-                    onClick = {
-                        if (!coletaIniciada) {
-                            empresaSelecionada = empresa.copy(
-                                distanciaCalculada = dist,
-                                pontosCalculados = pontos
-                            )
-                        }
-                    }
+                    onClick = { if (!coletaIniciada) empresaSelecionada = empresa }
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -120,52 +125,40 @@ fun ColetaEmAndamentoScreen(onFinalizarClick: (distancia: Double, pontos: Int, t
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(empresa.nome, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text(String.format("%.2f km de distância", dist), color = Color.White.copy(0.6f), fontSize = 12.sp)
+                            Text(String.format("%.2f km", empresa.distanciaCalculada), color = Color.White.copy(0.6f), fontSize = 12.sp)
                         }
-                        Text("+$pontos GP", color = corAmarela, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                        Text("+${empresa.pontosCalculados} GP", color = corAmarela, fontWeight = FontWeight.Black, fontSize = 16.sp)
                     }
                 }
             }
         }
 
-
-        if (empresaSelecionada != null) {
+        // BOTÃO DE AÇÃO
+        val selecionadaAtual = empresaSelecionada // Cópia local para permitir Smart Cast
+        if (selecionadaAtual != null) {
             Button(
                 onClick = {
                     if (!coletaIniciada) {
                         coletaIniciada = true
                     } else {
-
+                        // Enviando os dados calculados para a MainActivity salvar
                         onFinalizarClick(
-                            empresaSelecionada!!.distanciaCalculada,
-                            empresaSelecionada!!.pontosCalculados,
+                            selecionadaAtual.distanciaCalculada,
+                            selecionadaAtual.pontosCalculados,
                             tempoFormatado
                         )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = corAmarela),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-                shape = RoundedCornerShape(16.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
+                modifier = Modifier.fillMaxWidth().height(60.dp),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    text = if (!coletaIniciada) "INICIAR PERCURSO AGORA" else "FINALIZAR E SOLICITAR PONTOS",
+                    text = if (!coletaIniciada) "INICIAR PERCURSO" else "FINALIZAR COLETA",
                     color = Color.Black,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 14.sp
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
     }
 }
-
-data class EmpresaDespache(
-    val id: String,
-    val nome: String,
-    val lat: Double,
-    val lon: Double,
-    val distanciaCalculada: Double = 0.0,
-    val pontosCalculados: Int = 0
-)

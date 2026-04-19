@@ -21,6 +21,16 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 
+// DEFINIÇÃO ÚNICA DA DATA CLASS PARA O PROJETO INTEIRO
+data class EmpresaDespache(
+    val id: String = "",
+    val nome: String = "",
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    val distanciaCalculada: Double = 0.0,
+    val pontosCalculados: Int = 0
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DescarteScreen(onBackClick: () -> Unit) {
@@ -28,7 +38,9 @@ fun DescarteScreen(onBackClick: () -> Unit) {
     val corCard = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
 
+    // Especificando o tipo explicitamente para evitar o erro "Cannot infer type"
     var listaEmpresas by remember { mutableStateOf<List<EmpresaDespache>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
 
     val toledoPos = LatLng(-24.7249, -53.7413)
     val cameraPositionState = rememberCameraPositionState {
@@ -36,25 +48,30 @@ fun DescarteScreen(onBackClick: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
+        // Busca na coleção correta definida por você: empresas_descartes
         FirebaseHelper.getFirestore().collection("empresas_descarte")
-            .addSnapshotListener { snapshot, _ ->
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    isLoading = false
+                    return@addSnapshotListener
+                }
+
                 val empresas = snapshot?.documents?.mapNotNull { doc ->
+                    // Conversão ultra segura de tipos (String/Double para Double)
+                    val latVal = doc.get("lat")?.toString()?.toDoubleOrNull() ?: 0.0
+                    val lonVal = doc.get("lon")?.toString()?.toDoubleOrNull() ?: 0.0
+
                     EmpresaDespache(
                         id = doc.id,
-                        nome = doc.getString("nome") ?: "",
-                        lat = doc.getDouble("lat") ?: 0.0,
-                        lon = doc.getDouble("lon") ?: 0.0
+                        nome = doc.getString("nome") ?: "Local sem nome",
+                        lat = latVal,
+                        lon = lonVal
+                        // distancia e pontos aqui ficam como padrão 0.0 / 0
                     )
                 } ?: emptyList()
 
-                // Mockup caso o banco esteja vazio
-                listaEmpresas = if (empresas.isEmpty()) {
-                    listOf(
-                        EmpresaDespache("1", "EcoPonto Jd. Porto Alegre", -24.7088, -53.7255),
-                        EmpresaDespache("2", "Recicla Toledo Sul", -24.7450, -53.7580),
-                        EmpresaDespache("3", "Central de Resíduos Oeste", -24.7150, -53.7800)
-                    )
-                } else empresas
+                listaEmpresas = empresas
+                isLoading = false
             }
     }
 
@@ -73,28 +90,49 @@ fun DescarteScreen(onBackClick: () -> Unit) {
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).background(corFundo)) {
 
+            // MAPA (Topo)
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState
                 ) {
                     listaEmpresas.forEach { empresa ->
-                        Marker(
-                            state = MarkerState(position = LatLng(empresa.lat, empresa.lon)),
-                            title = empresa.nome
-                        )
+                        if (empresa.lat != 0.0) {
+                            Marker(
+                                state = MarkerState(position = LatLng(empresa.lat, empresa.lon)),
+                                title = empresa.nome
+                            )
+                        }
+                    }
+                }
+
+                if (isLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = corAmarela)
                     }
                 }
             }
 
-
+            // LISTA (Base)
             Card(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 colors = CardDefaults.cardColors(containerColor = corFundo)
             ) {
-                LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item { Text("LOCAIS PARA ENTREGA", color = Color.White, fontWeight = FontWeight.Bold) }
+                LazyColumn(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
+                        Text("LOCAIS DISPONÍVEIS", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    if (listaEmpresas.isEmpty() && !isLoading) {
+                        item {
+                            Text("Nenhum local cadastrado pelo administrador.", color = Color.White.copy(0.5f), fontSize = 12.sp)
+                        }
+                    }
+
                     items(listaEmpresas) { empresa ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -103,7 +141,7 @@ fun DescarteScreen(onBackClick: () -> Unit) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.LocationOn, null, tint = corAmarela)
                                 Spacer(Modifier.width(12.dp))
-                                Text(empresa.nome, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(empresa.nome, color = Color.White, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

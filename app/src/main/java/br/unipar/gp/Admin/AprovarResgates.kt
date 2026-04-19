@@ -7,37 +7,41 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.unipar.gp.SERVICE.FirebaseHelper
-import com.google.firebase.Timestamp
-import java.text.SimpleDateFormat
-import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AprovarResgateScreen(onBackClick: () -> Unit) {
-    val corFundo = Color(0xFF116415)
     val context = LocalContext.current
+    val corFundo = Color(0xFF16681A)
+    val corCard = Color(0xFF09360E)
 
-
-    var resgates by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var listaResgates by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-
     LaunchedEffect(Unit) {
-        FirebaseHelper.getFirestore().collection("resgates_pix")
+        FirebaseHelper.getFirestore().collection("resgates")
             .whereEqualTo("status", "PENDENTE")
             .addSnapshotListener { snapshot, _ ->
-                resgates = snapshot?.documents?.map { it.data?.plus("id" to it.id) ?: emptyMap() } ?: emptyList()
+                listaResgates = snapshot?.documents?.mapNotNull { doc ->
+                    val data = doc.data?.toMutableMap() ?: mutableMapOf()
+                    data["id"] = doc.id
+                    data
+                } ?: emptyList()
                 isLoading = false
             }
     }
@@ -45,39 +49,27 @@ fun AprovarResgateScreen(onBackClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("APROVAR RESGATES", color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text("APROVAR RESGATES PIX", color = Color.White, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.Default.ArrowBack, null, tint = Color.White)
-                    }
+                    IconButton(onClick = onBackClick) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF09360E))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = corCard)
             )
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(corFundo)
-                .padding(16.dp)
-        ) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).background(corFundo)) {
             if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color.White)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Color.Yellow)
                 }
-            } else if (resgates.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nenhum resgate pendente!", color = Color.White.copy(alpha = 0.6f))
+            } else if (listaResgates.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Nenhum resgate pendente.", color = Color.White.copy(0.6f))
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(resgates) { resgate ->
-                        CardResgateAdmin(
-                            resgate = resgate,
-                            onAprovar = { id -> atualizarStatusResgate(id, "CONCLUÍDO", context) },
-                            onRejeitar = { id -> atualizarStatusResgate(id, "REJEITADO", context) }
-                        )
+                LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(listaResgates) { resgate ->
+                        CardResgateAdmin(resgate)
                     }
                 }
             }
@@ -86,76 +78,81 @@ fun AprovarResgateScreen(onBackClick: () -> Unit) {
 }
 
 @Composable
-fun CardResgateAdmin(
-    resgate: Map<String, Any>,
-    onAprovar: (String) -> Unit,
-    onRejeitar: (String) -> Unit
-) {
-    val id = resgate["id"].toString()
-    val nome = resgate["nomeColetor"]?.toString() ?: "Coletor Desconhecido"
-    val valor = resgate["valorResgate"]?.toString() ?: "0.00"
-    val chavePix = resgate["chavePix"]?.toString() ?: "N/A"
-    val dataTs = resgate["dataSolicitacao"] as? Timestamp
-    val dataFormatada = dataTs?.toDate()?.let {
-        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(it)
-    } ?: ""
+fun CardResgateAdmin(resgate: Map<String, Any>) {
+    val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val db = FirebaseHelper.getFirestore()
+
+    val docId = resgate["id"] as String
+    val chavePix = resgate["chavePix"]?.toString() ?: ""
+    val valor = resgate["valorReais"]?.toString() ?: "0"
+    val usuarioId = resgate["usuarioId"]?.toString() ?: ""
+
+    var nomeUsuario by remember { mutableStateOf("Carregando...") }
+
+    LaunchedEffect(usuarioId) {
+        db.collection("usuarios").document(usuarioId).get()
+            .addOnSuccessListener { nomeUsuario = it.getString("nome") ?: "Usuário Desconhecido" }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF09360E)),
         shape = RoundedCornerShape(16.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.AccountCircle, null, tint = Color(0xFF8CC63F), modifier = Modifier.size(40.dp))
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(nome, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text(dataFormatada, color = Color.White.copy(0.6f), fontSize = 12.sp)
+        Column(Modifier.padding(16.dp)) {
+            Text("Solicitante: $nomeUsuario", color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Valor: R$ $valor,00", color = Color(0xFFFBC02D), fontSize = 18.sp, fontWeight = FontWeight.Black)
+
+            Spacer(Modifier.height(8.dp))
+
+            Surface(
+                color = Color.White.copy(0.1f),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    Modifier.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("PIX: $chavePix", color = Color.White.copy(0.8f), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    IconButton(onClick = {
+                        clipboardManager.setText(AnnotatedString(chavePix))
+                        Toast.makeText(context, "Chave copiada!", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Icon(Icons.Default.ContentCopy, null, tint = Color.Yellow, modifier = Modifier.size(20.dp))
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                Text("R$ $valor", color = Color(0xFFFBC02D), fontWeight = FontWeight.Black, fontSize = 18.sp)
             }
 
-            Divider(Modifier.padding(vertical = 12.dp), color = Color.White.copy(0.1f))
+            Button(
+                onClick = {
+                    db.collection("resgates").document(docId)
+                        .update("status", "PAGO")
+                        .addOnSuccessListener {
+                            // --- ENVIO DA NOTIFICAÇÃO ---
+                            if (usuarioId.isNotEmpty()) {
+                                val notifPagamento = mapOf(
+                                    "usuarioId" to usuarioId,
+                                    "titulo" to "PIX Enviado! 💸",
+                                    "mensagem" to "Seu resgate de R$ $valor,00 foi pago com sucesso. Confira sua conta!",
+                                    "data" to System.currentTimeMillis(),
+                                    "tipo" to "SUCESSO"
+                                )
+                                db.collection("notificacoes").add(notifPagamento)
+                            }
 
-            Text("CHAVE PIX:", color = Color.White.copy(0.6f), fontSize = 10.sp)
-            Text(chavePix, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-
-            Spacer(Modifier.height(16.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { onRejeitar(id) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5252)),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("REJEITAR", fontSize = 12.sp)
-                }
-
-                Button(
-                    onClick = { onAprovar(id) },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("APROVAR", fontSize = 12.sp)
-                }
+                            Toast.makeText(context, "Resgate marcado como PAGO!", Toast.LENGTH_SHORT).show()
+                        }
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Icon(Icons.Default.Check, null)
+                Text(" Confirmar Pagamento")
             }
         }
     }
-}
-
-private fun atualizarStatusResgate(id: String, novoStatus: String, context: android.content.Context) {
-    FirebaseHelper.getFirestore().collection("resgates_pix")
-        .document(id)
-        .update("status", novoStatus)
-        .addOnSuccessListener {
-            val msg = if (novoStatus == "CONCLUÍDO") "Resgate aprovado!" else "Resgate rejeitado."
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-        }
-        .addOnFailureListener {
-            Toast.makeText(context, "Erro ao atualizar status.", Toast.LENGTH_SHORT).show()
-        }
 }

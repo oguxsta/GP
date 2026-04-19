@@ -3,6 +3,7 @@ package br.unipar.gp.SERVICE
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.tasks.await
 import kotlin.math.*
 
@@ -15,19 +16,25 @@ object FirebaseHelper {
     fun getAuth() = auth
     fun usuarioAtual() = auth.currentUser
 
-    suspend fun cadastrar(email: String, senha: String): Result<Unit> {
+    suspend fun cadastrar(email: String, senha: String, nome: String, perfil: String): Result<Unit> {
         return try {
-            auth.createUserWithEmailAndPassword(email, senha).await()
+            val result = auth.createUserWithEmailAndPassword(email, senha).await()
+            val uid = result.user?.uid ?: throw Exception("Falha ao gerar UID")
+
+            val dadosUsuario = mapOf(
+                "uid" to uid,
+                "nome" to nome,
+                "email" to email,
+                "perfil" to perfil,
+                "pontos" to 0L,
+                "dataCadastro" to Timestamp.now()
+            )
+
+            firestore.collection("usuarios").document(uid).set(dadosUsuario).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
-    }
-
-    suspend fun obterPerfilUsuarioLogado(): String? {
-        val uid = auth.currentUser?.uid ?: return null
-        val doc = firestore.collection("usuarios").document(uid).get().await()
-        return doc.getString("perfil")
     }
 
     suspend fun login(email: String, senha: String): Result<String> {
@@ -35,7 +42,8 @@ object FirebaseHelper {
             val result = auth.signInWithEmailAndPassword(email, senha).await()
             val uid = result.user?.uid ?: throw Exception("UID não encontrado")
             val doc = firestore.collection("usuarios").document(uid).get().await()
-            val perfil = doc.getString("perfil") ?: throw Exception("Perfil não encontrado")
+
+            val perfil = doc.getString("perfil") ?: ""
             Result.success(perfil)
         } catch (e: Exception) {
             Result.failure(e)
@@ -44,9 +52,9 @@ object FirebaseHelper {
 
     suspend fun salvarPerfil(perfil: String): Result<Unit> {
         return try {
-            val uid = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
+            val uid = auth.currentUser?.uid ?: throw Exception("Usuário não logado")
             firestore.collection("usuarios").document(uid)
-                .set(mapOf("perfil" to perfil))
+                .update("perfil", perfil)
                 .await()
             Result.success(Unit)
         } catch (e: Exception) {
@@ -54,8 +62,42 @@ object FirebaseHelper {
         }
     }
 
+    // --- IMPLEMENTADO: REGISTRO DE VEÍCULO (7 Parâmetros) ---
+    suspend fun registrarVeiculoColetor(
+        nome: String,
+        email: String,
+        proprietario: String,
+        cpf: String,
+        placa: String,
+        chassi: String,
+        renavam: String
+    ): Result<Unit> {
+        return try {
+            val uid = auth.currentUser?.uid ?: throw Exception("Usuário não logado")
+
+            val dadosVeiculo = mapOf(
+                "proprietario" to proprietario,
+                "cpf" to cpf,
+                "placa" to placa,
+                "chassi" to chassi,
+                "renavam" to renavam
+            )
+
+            firestore.collection("usuarios").document(uid).update(
+                "nome", nome,
+                "email", email,
+                "veiculo", dadosVeiculo,
+                "veiculoValidado", false
+            ).await()
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun registrarPedidoReciclagem(
-        vidro: Int, plastico: Int, metal: Int, papel: Int, endereco: String
+        vidro: Int, plastico: Int, metal: Int, papel: Int, endereco: String, pontosCalculados: Int
     ): Result<Unit> {
         return try {
             val user = auth.currentUser ?: throw Exception("Usuário não logado")
@@ -64,6 +106,7 @@ object FirebaseHelper {
                 "endereco" to endereco,
                 "status" to "DISPONIVEL",
                 "coletorId" to null,
+                "pontos" to pontosCalculados,
                 "materiais" to mapOf(
                     "vidro" to vidro,
                     "plastico" to plastico,
@@ -81,11 +124,12 @@ object FirebaseHelper {
 
     suspend fun atualizarPedidoReciclagem(
         pedidoId: String,
-        vidro: Int, plastico: Int, metal: Int, papel: Int, endereco: String
+        vidro: Int, plastico: Int, metal: Int, papel: Int, endereco: String, novosPontos: Int
     ): Result<Unit> {
         return try {
             val atualizacao = mapOf(
                 "endereco" to endereco,
+                "pontos" to novosPontos,
                 "materiais" to mapOf(
                     "vidro" to vidro,
                     "plastico" to plastico,
@@ -101,48 +145,21 @@ object FirebaseHelper {
         }
     }
 
-    fun calcularDistancia(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val r = 6371
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2) * sin(dLat / 2) +
-                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-                sin(dLon / 2) * sin(dLon / 2)
-        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
-        return r * c
-    }
-
-
-    suspend fun registrarVeiculoColetor(
-        nome: String,
-        email: String,
-        proprietario: String,
-        cpf: String,
-        placa: String,
-        chassi: String,
-        renavam: String
+    suspend fun confirmarColetaEALiberarPontos(
+        pedidoId: String,
+        usuarioId: String,
+        pontosParaAdicionar: Int
     ): Result<Unit> {
         return try {
-            val uid = auth.currentUser?.uid ?: throw Exception("Usuário não logado")
+            val batch = firestore.batch()
+            val pedidoRef = firestore.collection("pedidos").document(pedidoId)
+            val usuarioRef = firestore.collection("usuarios").document(usuarioId)
 
-            val dadosParaAtualizar = mapOf(
-                "nome" to nome,
-                "email" to email,
-                "veiculoValidado" to false,
-                "veiculo" to mapOf(
-                    "proprietario" to proprietario,
-                    "cpf" to cpf,
-                    "placa" to placa,
-                    "chassi" to chassi,
-                    "renavam" to renavam,
-                    "dataRegistro" to Timestamp.now()
-                )
-            )
+            batch.update(pedidoRef, "status", "CONCLUIDO")
+            batch.update(pedidoRef, "dataConclusao", Timestamp.now())
+            batch.update(usuarioRef, "pontos", FieldValue.increment(pontosParaAdicionar.toLong()))
 
-            firestore.collection("usuarios").document(uid)
-                .update(dadosParaAtualizar)
-                .await()
-
+            batch.commit().await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -156,6 +173,29 @@ object FirebaseHelper {
             doc.data
         } catch (e: Exception) {
             null
+        }
+    }
+
+    fun calcularDistancia(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
+                sin(dLon / 2) * sin(dLon / 2)
+        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        return r * c
+    }
+
+    suspend fun trocarPerfilAtivo(novoPerfil: String): Boolean {
+        val uid = usuarioAtual()?.uid ?: return false
+        return try {
+            getFirestore().collection("usuarios").document(uid)
+                .update("perfilAtivo", novoPerfil)
+                .await()
+            true
+        } catch (e: Exception) {
+            false
         }
     }
 

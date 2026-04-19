@@ -1,16 +1,11 @@
 package br.unipar.gp.TELAINICIAL
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,21 +26,6 @@ import br.unipar.gp.SERVICE.FirebaseHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-
-fun calcularForcaSenha(senha: String): Int {
-    if (senha.length < 6) return 0
-    var pontos = 0
-    if (senha.length >= 8) pontos++
-    if (senha.any { it.isUpperCase() }) pontos++
-    if (senha.any { it.isDigit() }) pontos++
-    if (senha.any { !it.isLetterOrDigit() }) pontos++
-    return when {
-        pontos >= 3 -> 2  // Forte
-        pontos >= 1 -> 1  // Média
-        else        -> 0  // Fraca
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CadastroScreen(
@@ -56,297 +36,192 @@ fun CadastroScreen(
     val corInputFundo = Color(0xFF09360E)
     val corBotao      = Color(0xFF09360E)
 
+    var nome           by remember { mutableStateOf("") }
     var email          by remember { mutableStateOf("") }
     var senha          by remember { mutableStateOf("") }
     var confirmarSenha by remember { mutableStateOf("") }
-    var senhaVisivel        by remember { mutableStateOf(false) }
-    var confirmarSenhaVisivel by remember { mutableStateOf(false) }
 
-    var showErrorModal   by remember { mutableStateOf(false) }
-    var errorMessage     by remember { mutableStateOf("") }
+    var senhaVisivel   by remember { mutableStateOf(false) }
+    var isLoading      by remember { mutableStateOf(false) }
+    var showErrorModal by remember { mutableStateOf(false) }
+    var errorMessage   by remember { mutableStateOf("") }
     var showSuccessModal by remember { mutableStateOf(false) }
-    var isLoading        by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
-
-
-    val forcaSenha = calcularForcaSenha(senha)
-    val forcaTexto = when (forcaSenha) { 0 -> "Fraca"; 1 -> "Média"; else -> "Forte" }
-    val forcaCor   = when (forcaSenha) { 0 -> Color(0xFFE53935); 1 -> Color(0xFFFFA000); else -> Color(0xFF43A047) }
-
-
     val senhasNaoCoincidem = confirmarSenha.isNotEmpty() && senha != confirmarSenha
 
     LaunchedEffect(showSuccessModal) {
         if (showSuccessModal) {
             delay(1500L)
-            showSuccessModal = false
             onCadastroSucesso()
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(corFundoVerde)
-    ) {
+    Box(modifier = Modifier.fillMaxSize().background(corFundoVerde)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally // CORRETO: Alignment para Column
         ) {
-
-
             Row(modifier = Modifier.fillMaxWidth()) {
                 IconButton(onClick = onVoltarClick) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Voltar", tint = Color.White)
+                    Icon(Icons.Default.ArrowBack, "Voltar", tint = Color.White)
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
 
             Image(
                 painter = painterResource(id = R.drawable.logogreenpoints),
-                contentDescription = "Logo GreenPoints",
-                modifier = Modifier.size(200.dp).padding(bottom = 8.dp),
+                contentDescription = "Logo",
+                modifier = Modifier.size(180.dp).padding(bottom = 8.dp),
                 contentScale = ContentScale.Fit
             )
 
+            Text("CRIAR CONTA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text("E-mail", color = Color.White, fontSize = 16.sp,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
-                TextField(
-                    value = email,
-                    onValueChange = { email = it.trim() },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    placeholder = { Text("Digite seu e-mail", color = Color.White.copy(alpha = 0.4f)) },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor   = corInputFundo,
-                        unfocusedContainerColor = corInputFundo,
-                        focusedIndicatorColor   = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor        = Color.White,
-                        unfocusedTextColor      = Color.White
-                    ),
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            Text("Nome Completo", color = Color.White, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp))
+            CustomTextField(value = nome, onValueChange = { nome = it }, placeholder = "Seu nome", corFundo = corInputFundo)
 
             Spacer(modifier = Modifier.height(16.dp))
 
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text("Senha", color = Color.White, fontSize = 16.sp,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
-                TextField(
-                    value = senha,
-                    onValueChange = { senha = it.trim() },
-                    singleLine = true,
-                    placeholder = { Text("Mínimo 6 caracteres", color = Color.White.copy(alpha = 0.4f)) },
-                    visualTransformation = if (senhaVisivel) VisualTransformation.None
-                    else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        IconButton(onClick = { senhaVisivel = !senhaVisivel }) {
-                            Icon(
-                                imageVector = if (senhaVisivel) Icons.Default.Visibility
-                                else Icons.Default.VisibilityOff,
-                                contentDescription = if (senhaVisivel) "Ocultar senha" else "Mostrar senha",
-                                tint = Color.White
-                            )
-                        }
-                    },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor   = corInputFundo,
-                        unfocusedContainerColor = corInputFundo,
-                        focusedIndicatorColor   = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor        = Color.White,
-                        unfocusedTextColor      = Color.White
-                    ),
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-
-                if (senha.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-
-                        listOf(0, 1, 2).forEach { nivel ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(6.dp)
-                                    .padding(horizontal = 2.dp)
-                                    .background(
-                                        color = if (forcaSenha >= nivel) forcaCor
-                                        else Color.White.copy(alpha = 0.2f),
-                                        shape = RoundedCornerShape(4.dp)
-                                    )
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = forcaTexto,
-                            color = forcaCor,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            Text("E-mail", color = Color.White, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp))
+            CustomTextField(
+                value = email,
+                onValueChange = { email = it.trim() },
+                placeholder = "email@exemplo.com",
+                corFundo = corInputFundo,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            Text("Senha", color = Color.White, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp))
+            CustomTextField(
+                value = senha,
+                onValueChange = { senha = it.trim() },
+                placeholder = "Mínimo 6 caracteres",
+                corFundo = corInputFundo,
+                isPassword = true,
+                senhaVisivel = senhaVisivel,
+                onToggleSenha = { senhaVisivel = !senhaVisivel }
+            )
 
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text("Confirmar senha", color = Color.White, fontSize = 16.sp,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
-                TextField(
-                    value = confirmarSenha,
-                    onValueChange = { confirmarSenha = it.trim() },
-                    singleLine = true,
-                    placeholder = { Text("Repita a senha", color = Color.White.copy(alpha = 0.4f)) },
-                    visualTransformation = if (confirmarSenhaVisivel) VisualTransformation.None
-                    else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    trailingIcon = {
-                        IconButton(onClick = { confirmarSenhaVisivel = !confirmarSenhaVisivel }) {
-                            Icon(
-                                imageVector = if (confirmarSenhaVisivel) Icons.Default.Visibility
-                                else Icons.Default.VisibilityOff,
-                                contentDescription = if (confirmarSenhaVisivel) "Ocultar senha" else "Mostrar senha",
-                                tint = Color.White
-                            )
-                        }
-                    },
+            Spacer(modifier = Modifier.height(16.dp))
 
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor   = if (senhasNaoCoincidem) Color(0xFF4A0000) else corInputFundo,
-                        unfocusedContainerColor = if (senhasNaoCoincidem) Color(0xFF4A0000) else corInputFundo,
-                        focusedIndicatorColor   = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor        = Color.White,
-                        unfocusedTextColor      = Color.White
-                    ),
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            Text("Confirmar Senha", color = Color.White, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 4.dp))
+            CustomTextField(
+                value = confirmarSenha,
+                onValueChange = { confirmarSenha = it.trim() },
+                placeholder = "Repita a senha",
+                corFundo = if (senhasNaoCoincidem) Color(0xFF4A0000) else corInputFundo,
+                isPassword = true
+            )
 
-
-                if (senhasNaoCoincidem) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "⚠ As senhas não coincidem",
-                        color = Color(0xFFFF6B6B),
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
+            if (senhasNaoCoincidem) {
+                Text("⚠ Senhas não coincidem", color = Color(0xFFFF6B6B), fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(start = 8.dp))
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
+            Spacer(modifier = Modifier.height(40.dp))
 
             Button(
                 enabled = !isLoading && !senhasNaoCoincidem,
                 onClick = {
-                    when {
-                        email.isBlank() || senha.isBlank() || confirmarSenha.isBlank() -> {
-                            errorMessage = "Nenhum campo pode\nficar em branco."
-                            showErrorModal = true
-                        }
-                        senha.length < 6 -> {
-                            errorMessage = "A senha deve ter\nno mínimo 6 caracteres."
-                            showErrorModal = true
-                        }
-                        else -> {
-                            isLoading = true
-                            scope.launch {
-                                val resultado = FirebaseHelper.cadastrar(email, senha)
-                                isLoading = false
-                                resultado.fold(
-                                    onSuccess = { showSuccessModal = true },
-                                    onFailure = { erro ->
-                                        val msg = erro.message ?: ""
-                                        errorMessage = when {
-                                            msg.contains("email address is already") ||
-                                                    msg.contains("email-already-in-use") ->
-                                                "Este e-mail já está\ncadastrado."
-                                            msg.contains("badly formatted") ||
-                                                    msg.contains("invalid-email") ->
-                                                "E-mail inválido."
-                                            else -> "Erro ao criar conta.\nTente novamente."
-                                        }
-                                        showErrorModal = true
-                                    }
-                                )
+                    if (nome.isBlank() || email.isBlank() || senha.isBlank()) {
+                        errorMessage = "Preencha todos os campos!"
+                        showErrorModal = true
+                    } else {
+                        isLoading = true
+                        scope.launch {
+                            // Enviando perfil vazio conforme combinado
+                            val result = FirebaseHelper.cadastrar(email, senha, nome, "")
+                            isLoading = false
+                            if (result.isSuccess) showSuccessModal = true
+                            else {
+                                errorMessage = result.exceptionOrNull()?.message ?: "Erro ao cadastrar"
+                                showErrorModal = true
                             }
                         }
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(56.dp)
-                    .padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth(0.7f).height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = corBotao),
-                shape = RoundedCornerShape(24.dp),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp)
+                shape = RoundedCornerShape(28.dp)
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(color = Color.White,
-                        modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("Criar", color = Color.White, fontSize = 20.sp)
-                }
+                if (isLoading) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                else Text("CADASTRAR", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
 
-
+        // --- MODAL DE ERRO ---
         if (showErrorModal) {
             Dialog(onDismissRequest = { showErrorModal = false }) {
-                Card(shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))) {
-                    Column(modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Close, contentDescription = "Erro",
-                                tint = Color.Red, modifier = Modifier.size(28.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("ERRO", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color.LightGray)
-                        Text(errorMessage, fontSize = 16.sp, color = Color.Black, textAlign = TextAlign.Center)
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFDECEA))) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally // CORRETO
+                    ) {
+                        Icon(Icons.Default.Error, null, tint = Color.Red, modifier = Modifier.size(40.dp))
+                        Spacer(Modifier.height(8.dp))
+                        Text(errorMessage, color = Color.Black, textAlign = TextAlign.Center)
                     }
                 }
             }
         }
 
-
+        // --- MODAL DE SUCESSO ---
         if (showSuccessModal) {
             Dialog(onDismissRequest = { }) {
-                Card(shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))) {
-                    Column(modifier = Modifier.padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Conta criada\ncom sucesso", fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold, color = Color.Black, textAlign = TextAlign.Center)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Icon(Icons.Default.Check, contentDescription = "Sucesso",
-                            tint = Color(0xFF4CAF50), modifier = Modifier.size(48.dp))
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))) {
+                    Column(
+                        modifier = Modifier.padding(30.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally // CORRETO
+                    ) {
+                        Icon(Icons.Default.CheckCircle, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(50.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Text("Conta criada!", fontWeight = FontWeight.Bold, color = Color.Black)
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+fun CustomTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    corFundo: Color,
+    isPassword: Boolean = false,
+    senhaVisivel: Boolean = false,
+    onToggleSenha: () -> Unit = {},
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = { Text(placeholder, color = Color.White.copy(0.4f)) },
+        visualTransformation = if (isPassword && !senhaVisivel) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = keyboardOptions,
+        trailingIcon = {
+            if (isPassword) {
+                IconButton(onClick = onToggleSenha) {
+                    Icon(if (senhaVisivel) Icons.Default.Visibility else Icons.Default.VisibilityOff, null, tint = Color.White)
+                }
+            }
+        },
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = corFundo,
+            unfocusedContainerColor = corFundo,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White
+        ),
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth()
+    )
 }

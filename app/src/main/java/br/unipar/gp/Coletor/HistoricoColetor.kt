@@ -25,6 +25,7 @@ fun HistoricoColetasScreen(onBackClick: () -> Unit) {
     val corCard = Color(0xFF09360E)
     val corAmarela = Color(0xFFFBC02D)
 
+    // Especificando o tipo explicitamente para evitar erros de inferência
     var listaHistorico by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
@@ -33,10 +34,21 @@ fun HistoricoColetasScreen(onBackClick: () -> Unit) {
         if (uid != null) {
             FirebaseHelper.getFirestore().collection("pedidos")
                 .whereEqualTo("coletorId", uid)
-                .whereEqualTo("status", "FINALIZADO")
                 .get()
                 .addOnSuccessListener { snapshot ->
-                    listaHistorico = snapshot.documents.mapNotNull { it.data }
+                    // REGRA: Só entra no histórico o que o Admin marcou como VALIDADO
+                    val listaFiltrada = snapshot.documents.mapNotNull { doc ->
+                        val data = doc.data
+                        if (data?.get("status") == "VALIDADO") {
+                            data
+                        } else {
+                            null
+                        }
+                    }
+                    listaHistorico = listaFiltrada
+                    isLoading = false
+                }
+                .addOnFailureListener {
                     isLoading = false
                 }
         }
@@ -69,7 +81,11 @@ fun HistoricoColetasScreen(onBackClick: () -> Unit) {
             }
         } else if (listaHistorico.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Nenhuma coleta finalizada ainda.", color = Color.White.copy(0.7f))
+                Text(
+                    "Nenhuma coleta validada disponível.",
+                    color = Color.White.copy(0.7f),
+                    fontSize = 14.sp
+                )
             }
         } else {
             LazyColumn(
@@ -87,11 +103,15 @@ fun HistoricoColetasScreen(onBackClick: () -> Unit) {
 
 @Composable
 fun CardHistorico(coleta: Map<String, Any>, corCard: Color, corAmarela: Color) {
-    val pontos = coleta["pontosGanhos"] ?: 0
-    val km = coleta["distanciaKm"] ?: 0.0
-    val tempo = coleta["tempoTotal"] ?: "--"
+    // Conversão segura para garantir que números do Firebase não quebrem a UI
+    val pontos = coleta["pontosGanhos"]?.toString() ?: "0"
+    val km = coleta["distanciaKm"]?.toString() ?: "0.0"
+    val tempo = coleta["tempoTotal"]?.toString() ?: "--"
+
     val data = (coleta["dataFinalizacao"] as? com.google.firebase.Timestamp)?.toDate()
-    val dataFormatada = data?.let { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(it) } ?: ""
+    val dataFormatada = data?.let {
+        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(it)
+    } ?: "Data N/A"
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -120,14 +140,24 @@ fun CardHistorico(coleta: Map<String, Any>, corCard: Color, corAmarela: Color) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(coleta["descricao"] as? String ?: "Coleta de Resíduos", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(
+                text = coleta["descricao"] as? String ?: "Coleta de Resíduos",
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
 
-            Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color.White.copy(0.1f))
+            HorizontalDivider( // Atualizado para Material3
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = Color.White.copy(0.1f)
+            )
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 InfoItem(Icons.Default.Route, "$km km")
-                InfoItem(Icons.Default.Timer, tempo.toString())
-                InfoItem(Icons.Default.LocationOn, "Finalizado")
+                InfoItem(Icons.Default.Timer, tempo)
+                InfoItem(Icons.Default.CheckCircle, "Validado")
             }
         }
     }

@@ -22,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.unipar.gp.SERVICE.FirebaseHelper
-
+    
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GerenciarEmpresasScreen(onBackClick: () -> Unit) {
